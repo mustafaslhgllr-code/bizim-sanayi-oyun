@@ -158,5 +158,3 @@ setInterval(() => {
 // Hikâye penceresi sahiplenmeden kapanmaz
 const kapatEski = closePanel;
 closePanel = function () { if (kediS().d === 'geldi' && $('panel').classList.contains('zorla') && !$('modal').hidden) { sfx('no'); kediMiyav(); return; } return kapatEski.apply(this, arguments); };
-
-// guncelleme denemesi 2
