@@ -176,6 +176,7 @@ function settingsPanel() {
   const typed = $('gname') ? $('gname').value : S.name;
   openPanel('Ayarlar', `<div class="sets"><section><h3>Dükkânın tabelası</h3><div class="sign"><span id="gsign">${esc(typed.toLocaleUpperCase('tr-TR'))}</span></div><div class="srow"><input id="gname" maxlength="18" aria-label="Dükkânın adı" value="${esc(typed)}"><button class="go" data-act="rename">Kaydet</button></div><small>Duvardaki tabela ve çırakların tulumu birlikte değişir.</small></section>
     <section class="srow"><div><h3>Ses</h3><small>Motor, para ve düğme sesleri</small></div><button class="sw2 ${S.sound ? 'on' : ''}" role="switch" aria-checked="${S.sound}" aria-label="Ses" data-act="sound"><i></i></button></section>
+    <section><h3>Promosyon kodu</h3><div class="srow"><input id="promo" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Promosyon kodu" placeholder="Kodu yaz"><button class="go" data-act="promokod">Kullan</button></div></section>
     <section><h3>Dükkânın karnesi</h3><div class="tiles"><div><b>${fmt(S.stats.total)}</b><small>biten iş</small></div><div><b>${fmt(S.stats.wins)}</b><small>yarış galibiyeti</small></div><div><b>${fmt(S.stats.earned)}</b><small>toplam kazanç</small></div></div></section>
     <section class="srow"><small>Oyun bu tarayıcıya kendiliğinden kaydedilir.</small><button class="danger" data-act="reset">Baştan başla</button></section></div>`, 'small');
   $('gname').addEventListener('input', e => { $('gsign').textContent = e.target.value.trim().toLocaleUpperCase('tr-TR') || 'BİZİM SANAYİ'; });
@@ -235,6 +236,13 @@ const ACT = {
   placeOk: confirmPlace, placeNo: endPlace, rotate: () => { if (ghost) { ghost.r = ghost.r ? 0 : 1; clampGhost(); } },
   rename: () => { S.name = $('gname').value.trim().toLocaleUpperCase('tr-TR') || 'BİZİM SANAYİ'; save(); closePanel(); },
   sound: () => { S.sound = !S.sound; save(); settingsPanel(); },
+  promokod: () => { // promosyon kodu: "dobi" yazınca 100. seviye, 1.000.000 para, yıldız ve altın bijon
+    const k = ($('promo').value || '').trim().toLocaleLowerCase('tr-TR');
+    if (k !== 'dobi') { toast('Bu kod geçerli değil usta'); return; }
+    S.lvl = Math.max(S.lvl, 100); S.xp = 0; S.coins = 1000000; S.gems = 1000000; S.tokens = 1000000;
+    if (typeof ogGec === 'function') ogGec(); // açılan menülerin tanıtımları tek tek dökülmesin
+    sfx('level'); save(); emit('change'); closePanel(); toast('Dobi kodu çalıştı! 100. seviye ve 1.000.000 para, yıldız, altın bijon');
+  },
   reset: () => openPanel('Emin misin?', '<div class="big"><p>Bütün paran, arabaların ve garajın silinecek. Geri alınamaz.</p><button class="danger" data-act="resetYes">Evet, her şeyi sil</button> <button data-act="close">Vazgeç</button></div>', 'small'),
   resetYes: () => { resetting = true; try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* yok say */ } location.reload(); },
 };

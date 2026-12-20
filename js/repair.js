@@ -25,7 +25,7 @@ function wearCar(c) { // her yarış arabayı biraz yıpratır
 const SCRAP_EVERY = 300e3;
 function refreshScrap() {
   if (S.scrapAt > Date.now()) return;
-  const pool = Object.keys(MODELS).filter(k => !MODELS[k].gem && MODELS[k].lvl <= S.lvl + 1);
+  const pool = Object.keys(MODELS).filter(k => !MODELS[k].gem && !MODELS[k].token && YEARS[k] && MODELS[k].lvl <= S.lvl + 1); // yaşı tanımlı olmayan özel arabalar hurdalığa düşmesin
   S.scrap = [0, 1, 2, 3].map(() => {
     const m = pick(pool), car = newCar(0, m, pick(COLORS));
     car.year = Math.round(rnd(...YEARS[m])); car.km = Math.round(rnd(150, 400)) * 1000; rollParts(car, rnd(14, 34)); car.wreck = true;
