@@ -1,0 +1,70 @@
+/* Menü temaları: html[data-tema] ile seçilir. Sadece açılan pencereleri (#panel) boyar, oyun ekranına ve modifiye ekranına dokunmaz. */
+html[data-tema] #panel:not(.web):not(.mod) {
+  background: var(--t-pan); color: var(--t-txt); border-color: var(--t-deep);
+  --pan: var(--t-pan); --box: var(--t-box); --line: var(--t-line); --mut: var(--t-mut); --txt: var(--t-txt); --trk: var(--t-trk); --deep: var(--t-deep); --spot: var(--t-spot);
+}
+html[data-tema] #panel:not(.web):not(.mod) #phead { background: var(--t-head); border-bottom-color: var(--t-deep); color: var(--t-headtxt); }
+html[data-tema] #panel:not(.web):not(.mod) #phead #pwal span { background: var(--t-walbg); color: var(--t-headtxt); }
+html[data-tema] #panel:not(.web):not(.mod) h3 { color: var(--t-h3); }
+html[data-tema] #panel:not(.web):not(.mod) :is(.card, .ek-serg, .gcar, .rme, .duel, .ek-seri, .ek-sandik, .ek-yol aside, .og-kutu, .el-q, .el-steps span) { background: var(--t-card); border-color: var(--t-line); }
+html[data-tema] #panel:not(.web):not(.mod) .tabs { border-bottom-color: var(--t-line); }
+html[data-tema] #panel:not(.web):not(.mod) .tabs button { background: var(--t-tab); color: var(--t-mut); }
+html[data-tema] #panel:not(.web):not(.mod) .tabs button:hover { color: var(--t-txt); }
+html[data-tema] #panel:not(.web):not(.mod) .tabs .on, html[data-tema] #panel:not(.web):not(.mod) .tabs .on:hover { background: linear-gradient(#ffe07a, #f5b21b); color: #1d2440; }
+html[data-tema] #panel:not(.web):not(.mod) #pbody { scrollbar-color: var(--t-line) transparent; }
+html[data-tema] #panel:not(.web):not(.mod) .own { color: #fff; }
+/* sade butonlar ve yarışta sıradaki rakip satırı da temaya uysun (sarı/yeşil butonlar aynen kalır) */
+:where(html[data-tema]) :where(#panel:not(.web):not(.mod)) button { color: var(--t-txt); background: var(--t-btn); border-color: var(--t-deep); box-shadow: inset 0 1px rgba(255, 255, 255, .6), inset 0 -3px rgba(0, 0, 0, .08); }
+html[data-tema] #panel:not(.web):not(.mod) .riv.now { background: var(--t-now); }
+/* Okunurluk: koyu zemin için seçilmiş açık/sarı yazılar açık zeminde koyulaşsın */
+html[data-tema] #panel:not(.web):not(.mod) { --good: var(--t-good); --bad: var(--t-bad); }
+html[data-tema] #panel:not(.web):not(.mod) :is(.wm, .hp, .riv.now > i, .ek-seri b, .ek-kasa, .sv h4, .tiles b, .el-sure i, .el-q b, .el-yil) { color: var(--t-sari); }
+html[data-tema] #panel:not(.web):not(.mod) :is(.kd-yazi p, .kd-yazi .kd-giris) { color: var(--t-txt); }
+html[data-tema] #panel:not(.web):not(.mod) .kd-bonus b { color: var(--t-good); } html[data-tema] #panel:not(.web):not(.mod) :is(.kd-bonus small, .sv-ust p) { color: var(--t-mut); }
+html[data-tema] #panel:not(.web):not(.mod) .ek-etk.on { color: #fff; }
+html[data-tema] #panel:not(.web):not(.mod) .el-alt b { color: var(--t-good); }
+html:is([data-tema=krem], [data-tema=gok], [data-tema=sanayi], [data-tema=mavi]) #panel:not(.web):not(.mod) .part > div > b + span { filter: brightness(.68); } /* parça yüzdesi: renk koddan gelir, açık zeminde koyulaşsın */
+/* Krem: sıcak, eski usul dükkân defteri */
+html[data-tema="krem"] {
+  --t-pan: #fff6e0; --t-box: #fffdf6; --t-line: #e5cf9e; --t-mut: #7d6a4c; --t-txt: #3a2f1e; --t-trk: #f2e3c0; --t-deep: #d9b871;
+  --t-head: linear-gradient(#ffd66e, #f2ae1a); --t-headtxt: #1d2440; --t-walbg: rgba(255, 255, 255, .55); --t-h3: #c0670a;
+  --t-card: linear-gradient(#fffdf7, #fff1cf); --t-tab: #f2e3c0; --t-btn: linear-gradient(#fffaf0, #efdcb2); --t-sari: #a8600a; --t-good: #2b8a3a; --t-bad: #c0392b; --t-now: linear-gradient(90deg, #fff3cc, #ffe49c 60%);
+  --t-spot: radial-gradient(ellipse at 50% 74%, #ffffff, #f6ead0 55%, #e8d3a6);
+}
+/* Gökyüzü: ferah açık mavi */
+html[data-tema="gok"] {
+  --t-pan: #eaf3fc; --t-box: #ffffff; --t-line: #bcd4ee; --t-mut: #566a86; --t-txt: #1d2440; --t-trk: #d8e7f7; --t-deep: #9dbfe4;
+  --t-head: linear-gradient(#5aa8ea, #2f73c0); --t-headtxt: #fff; --t-walbg: rgba(255, 255, 255, .25); --t-h3: #2f73c0;
+  --t-card: linear-gradient(#ffffff, #f0f6fd); --t-tab: #d8e7f7; --t-btn: linear-gradient(#ffffff, #dbe8f6); --t-sari: #a8600a; --t-good: #2b8a3a; --t-bad: #c0392b; --t-now: linear-gradient(90deg, #e3f0ff, #cfe3fb 60%);
+  --t-spot: radial-gradient(ellipse at 50% 74%, #ffffff, #e3eefa 55%, #c9dcf1);
+}
+/* Sanayi: açık gri, turuncu başlık */
+html[data-tema="sanayi"] {
+  --t-pan: #f4f1ec; --t-box: #ffffff; --t-line: #e0d4c2; --t-mut: #6f665a; --t-txt: #2a2622; --t-trk: #ebe3d6; --t-deep: #cdbba1;
+  --t-head: linear-gradient(#ff9d45, #e2650f); --t-headtxt: #fff; --t-walbg: rgba(255, 255, 255, .25); --t-h3: #d85e0c;
+  --t-card: linear-gradient(#ffffff, #f8f4ee); --t-tab: #ebe3d6; --t-btn: linear-gradient(#ffffff, #ebe3d6); --t-sari: #a8600a; --t-good: #2b8a3a; --t-bad: #c0392b; --t-now: linear-gradient(90deg, #fff0e0, #ffdcb8 60%);
+  --t-spot: radial-gradient(ellipse at 50% 74%, #ffffff, #eee8df 55%, #ddd2c2);
+}
+/* Yumuşak lacivert: şimdikinin açık, ferah hali */
+html[data-tema="lacivert"] {
+  --t-pan: #3a4785; --t-box: #45539a; --t-line: #6270b4; --t-mut: #d2d8f2; --t-txt: #ffffff; --t-trk: #2f3a72; --t-deep: #27306a;
+  --t-head: linear-gradient(#5664ad, #34407e); --t-headtxt: #fff; --t-walbg: #2f3a72; --t-h3: #ffd24a;
+  --t-card: linear-gradient(#51609f, #414f92); --t-tab: #34407e; --t-btn: linear-gradient(#5a69b0, #3f4c8c); --t-sari: #ffc629; --t-good: #6fdc7a; --t-bad: #ff8a7a; --t-now: linear-gradient(90deg, #5d4f63, #4a58a0 60%);
+  --t-spot: radial-gradient(ellipse at 50% 74%, #8a97cf, #56649f 46%, #3a4785);
+}
+
+/* Parlak mavi: oyun ekranındaki parlak butonlarla aynı takım */
+html[data-tema="mavi"] {
+  --t-pan: #eaf4ff; --t-box: #ffffff; --t-line: #b9d5f2; --t-mut: #4f6485; --t-txt: #12264d; --t-trk: #d5e7fa; --t-deep: #0d2c5e;
+  --t-head: linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.05) 44%, rgba(255,255,255,0) 46%), linear-gradient(#7fd8ff, #2f95f0 55%, #1b62c9); --t-headtxt: #12264d; --t-walbg: rgba(255, 255, 255, .92); --t-h3: #1b62c9;
+  --t-card: linear-gradient(#ffffff, #f1f8ff); --t-tab: #cfe2f7; --t-btn: linear-gradient(#ffffff, #d9e9fa); --t-sari: #a8600a; --t-good: #2b8a3a; --t-bad: #c0392b; --t-now: linear-gradient(90deg, #e2f1ff, #bfe0ff 60%);
+  --t-spot: radial-gradient(ellipse at 50% 74%, #ffffff, #e3eefa 55%, #c9dcf1);
+}
+html[data-tema="mavi"] #panel:not(.web):not(.mod) { border: 4px solid #0d2c5e; border-bottom-width: 8px; border-radius: 24px; }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) #phead { border-bottom: 4px solid #0d2c5e; font-weight: 900; }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) #phead #pwal span { border-radius: 12px; box-shadow: 0 2px 0 #0d2c5e; }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) :is(.card, .rme, .duel, .riv) { border-radius: 16px; box-shadow: 0 3px 0 var(--t-line); }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) button { border-radius: 12px; font-weight: 800; }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) .tabs { border-bottom-color: #0d2c5e; }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) .tabs button { border-radius: 14px 14px 0 0; }
+html[data-tema="mavi"] #panel:not(.web):not(.mod) .tabs .on, html[data-tema="mavi"] #panel:not(.web):not(.mod) .tabs .on:hover { background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.12) 44%, rgba(255,255,255,0) 46%), linear-gradient(#7fd8ff, #2f95f0 55%, #1b62c9); color: #fff; -webkit-text-stroke: 2.5px #0d2c5e; paint-order: stroke fill; }
