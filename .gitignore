@@ -1,0 +1,22 @@
+# Bilgisayara özel araçlar ve büyük indirmeler depoya girmez
+/araclar/
+/ios-app/
+model3d/indir/
+_yedek/araclar/artifact-hazirlik/
+_yedek/kayit-*.json
+
+# Test çıktıları (ekran resimleri, sonuç dosyaları): sadece senaryolar ve notlar depoda
+model3d/cikti/**
+!model3d/cikti/**/
+!model3d/cikti/**/*.js
+!model3d/cikti/**/*.html
+!model3d/cikti/**/*.md
+model3d/cikti/sonuc-*.json
+deneme/_test.html
+
+# Derleme çıktısı
+_site/
+__pycache__/
+.DS_Store
+Thumbs.db
+_artifact/

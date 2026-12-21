@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="../deneme/style.css?v=67"><body style="background:#2b3350;margin:0;overflow:auto"><script type="module">
+const x = await (await fetch('../deneme/js/mods.js?z=' + Date.now())).text(), T = new Function(x.match(/const MOD_TABS = \[[\s\S]*?\n\];/)[0] + 'return MOD_TABS')();
+const nav = on => `<nav class="mtabs">${T.map(([k, i, n]) => `<button class="${k === on ? 'on' : ''}"><svg viewBox="0 0 32 32">${i}</svg>${n}</button>`).join('')}</nav>`;
+document.body.innerHTML = '<div id="panel" class="mod" style="all:unset">' + [['spoiler', 590], ['jant', 590], ['cam', 370]].map(([o, w]) => `<div style="width:${w}px;margin:24px 30px;font-weight:700">${nav(o)}</div>`).join('') + '</div>';
+</script>

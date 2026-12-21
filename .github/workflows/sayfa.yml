@@ -1,0 +1,50 @@
+# main dalına oyun dosyası gelince siteyi (GitHub Pages) yeniler.
+# iPhone uygulaması açılışta buradaki surum.json'a bakıp yeni dosyaları kendisi indirir.
+name: Oyun sayfasi
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '*.css'
+      - 'js/**'
+      - 'img/**'
+      - 'model3d/*.js'
+      - 'model3d/jsm/**'
+      - 'model3d/draco/**'
+      - 'model3d/kucuk/**'
+      - 'bulut/site-hazirla.py'
+      - '.github/workflows/sayfa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dagit.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siteyi hazirla
+        run: python3 bulut/site-hazirla.py _site
+      - name: Eski surumden kucuk olmasin
+        run: |
+          yeni=$(python3 -c "import json;print(json.load(open('_site/surum.json'))['surum'])")
+          eski=$(curl -fsS "https://mustafaslhgllr-code.github.io/bizim-sanayi-oyun/surum.json?t=$(date +%s)" | python3 -c "import json,sys;print(json.load(sys.stdin)['surum'])" || echo 0)
+          echo "eski=$eski yeni=$yeni"
+          [ "$yeni" -gt "$eski" ] || { echo "HATA: yeni surum eskisinden buyuk degil"; exit 1; }
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: dagit
+        uses: actions/deploy-pages@v4

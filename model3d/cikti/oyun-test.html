@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>oyun test</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}iframe{border:0;width:100%;height:100%;display:block}</style></head>
+<body>
+<script>
+// Oyun testi. Deneme oyununu yedek kayıtla açar, verilen senaryo dosyasını oyunun içinde çalıştırır,
+// sonucu ve yakalanan hataları /model3d/cikti/sonuc-<ad>.json olarak kaydeder. Sadece localhost:8348 üzerinde çalışır.
+// Adres: oyun-test.html?ad=<isim>&senaryo=/model3d/cikti/<klasör>/<dosya>.js
+(async () => {
+  if (location.host !== 'localhost:8348') { document.body.textContent = 'Bu sayfa sadece localhost:8348 üzerinde çalışır.'; return; }
+  const q = new URLSearchParams(location.search), ad = (q.get('ad') || 'test').replace(/[^\w-]/g, ''), sen = q.get('senaryo') || '';
+  let bitti = false, w = null;
+  const gonder = (isim, govde) => fetch('/model3d/cikti/' + isim, { method: 'POST', body: govde });
+  const bitir = async veri => {
+    if (bitti) return; bitti = true;
+    let metin; try { metin = JSON.stringify({ ad, sonuc: veri === undefined ? null : veri, hatalar: w && w.__hata ? w.__hata.slice(0, 40) : ['oyun sayfası açılmadı'] }, (k, v) => typeof v === 'number' && !isFinite(v) ? String(v) : v, 1); }
+    catch (e) { metin = JSON.stringify({ ad, sonuc: null, hatalar: ['Sonuç yazılamadı: ' + e.message] }); }
+    try { await gonder('sonuc-' + ad + '.json', metin); } catch (e) { /* sunucu yoksa yapacak bir şey yok */ }
+    document.title = 'BITTI';
+  };
+  if (!/^\/model3d\/cikti\/[\w\-\/]+\.js$/.test(sen)) { await bitir({ hata: 'senaryo adresi /model3d/cikti/ altında bir .js dosyası olmalı: ' + sen }); return; }
+  const kayit = await (await fetch('/_yedek/kayit-pc-2026-12-18.json', { cache: 'no-store' })).text();
+  localStorage.setItem('bizim-sanayi-v1', kayit.trim());
+  const f = document.createElement('iframe'); f.src = '/deneme/_test.html?' + Date.now(); if (+q.get('en') && +q.get('boy')) { f.style.width = +q.get('en') + 'px'; f.style.height = +q.get('boy') + 'px'; } document.body.appendChild(f); // çerçeve tam istenen ölçüde: oyun ekranı bu ölçüde görür
+  f.onload = () => setTimeout(() => {
+    w = f.contentWindow; const d = f.contentDocument;
+    // oyunu sakinleştir: kayıt yazılmasın, açılış pencereleri ve kedi sahnesi araya girmesin
+    try { w.eval('resetting = true; try { closePanel(); } catch (e) {} if (typeof ogKuyruk !== "undefined") ogKuyruk.length = 0; if (typeof pending !== "undefined") pending.length = 0; if (typeof sinemaGoruldu !== "undefined") { sinemaGoruldu = true; sinema = null; }'); } catch (e) { w.__hata.push('hazırlık: ' + e.message); }
+    d.body.classList.remove('sinema');
+    let sayac = 0;
+    const T = w.T = {
+      q, t: 0,
+      // Sonucu bildir ve testi bitir. veri: JSON'a çevrilebilen herhangi bir şey.
+      bitir,
+      // Test arabası: T.araba('bmw', { tires: 2, nitro: 1 }, '#2f7fd6'). S.cars'a eklenmez.
+      araba(m, up, renk) { const c = w.newCar(9000 + ++sayac, m, renk || '#e4432f'); Object.assign(c.up, up || {}); return c; },
+      // Oyun döngüleri kendi kendine ilerlemesin: requestAnimationFrame hiçbir şey yapmaz olur. Kareleri T.kare ile sen ilerletirsin.
+      rafDurdur() { w.requestAnimationFrame = () => 0; },
+      // fn(now) kare fonksiyonunu n kez, sahte ve düzenli artan zamanla çağırır (varsayılan saniyede 60 kare).
+      kare(fn, n = 1, adimMs = 1000 / 60) { const simdi = w.performance.now(); if (T.t < simdi) T.t = simdi; for (let i = 0; i < n; i++) { T.t += adimMs; fn(T.t); } },
+      // Klavye: T.tus('ArrowUp') basar, T.tus('ArrowUp', false) bırakır.
+      tus(kod, asagi = true) { d.body.dispatchEvent(new w.KeyboardEvent(asagi ? 'keydown' : 'keyup', { code: kod, key: kod, bubbles: true, cancelable: true })); },
+      // Dokunma: T.isaret(dugme, 'pointerdown'), sonra T.isaret(dugme, 'pointerup'). x, y verilmezse düğmenin ortası.
+      isaret(el, tip, x, y, id = 1) { const r = el.getBoundingClientRect(); el.dispatchEvent(new w.PointerEvent(tip, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, buttons: /up|cancel|leave/.test(tip) ? 0 : 1, clientX: x === undefined ? r.left + r.width / 2 : x, clientY: y === undefined ? r.top + r.height / 2 : y })); },
+      bekle: ms => new Promise(r => w.setTimeout(r, ms)),
+      // Bir tuvalin o anki resmini /model3d/cikti/<isim>.png olarak kaydeder (await ile bekle).
+      tuval: (cv, isim) => new Promise(r => cv.toBlob(b => gonder(String(isim).replace(/[^\w-]/g, '') + '.png', b).then(r, r), 'image/png')),
+    };
+    const s = d.createElement('script'); s.src = sen + '?' + Date.now(); s.onerror = () => bitir({ hata: 'senaryo dosyası yüklenemedi: ' + sen }); d.body.appendChild(s);
+    w.setTimeout(() => bitir({ hata: 'zaman aşımı: senaryo T.bitir(...) çağırmadı' }), +(q.get('sure') || 9000));
+  }, 1200);
+})();
+</script>
+</body></html>

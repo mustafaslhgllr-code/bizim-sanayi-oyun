@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Kategori düğmeleri</title>
+<style>
+:root { --y: #ffc629; --ink: #1d2440; }
+body { margin: 0; background: #0b0e1b; color: #eef1fa; font: 700 14px "Segoe UI", Arial; padding: 16px 22px; }
+h2 { margin: 18px 0 8px; font-size: 18px; color: var(--y); } h2 small { color: #8f99bb; font-size: 13px; font-weight: 600; margin-left: 8px; }
+.box { background: #151a2e; border-radius: 14px; padding: 16px 18px 18px; width: 620px; }
+svg.i { width: 42px; height: 42px; display: block; }
+
+/* A: oyunun ana düğmeleri gibi eğik plaka, ikon üstten taşar */
+.a { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding-top: 14px; }
+.a div { position: relative; isolation: isolate; height: 78px; text-align: center; color: #fff; font-size: 15px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
+.a div::before, .a div::after { content: ""; position: absolute; z-index: -1; inset: 14px 0 0; transform: skewX(-9deg); border-radius: 9px; background: linear-gradient(#0b0e1b calc(100% - 6px), var(--e, #3d4871) calc(100% - 5px)); }
+.a div::after { inset: 17px 3px 5px; border-radius: 6px; background: var(--f, linear-gradient(#6a78b3 1px, #2d3763 2px, #141930)); }
+.a svg.i { width: 50px; height: 50px; margin: -6px auto 1px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
+.a .on { --f: linear-gradient(#fff0bd 1px, #ffdd70 2px, #f0aa12); --e: #fff; color: var(--ink); }
+
+/* B: tek ray, seçili olan sarı hap */
+.b { display: grid; grid-template-columns: repeat(4, 1fr); background: #0d1124; border: 2px solid #2a3252; border-radius: 40px; padding: 5px; gap: 4px; }
+.b div { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 30px; color: #b4bcd6; font-size: 15px; }
+.b svg.i { width: 34px; height: 34px; }
+.b .on { background: linear-gradient(#ffe07a, #f5b21b); color: var(--ink); box-shadow: 0 3px 0 #b97f00, 0 6px 14px rgba(245,178,27,.35); }
+
+/* C: renkli yuvarlak rozetler, her kategorinin kendi rengi */
+.c { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.c div { text-align: center; padding: 10px 4px 9px; border-radius: 14px; background: #1d2440; border: 2px solid transparent; font-size: 14.5px; color: #c5cce2; }
+.c b { display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--l), var(--d)); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 4px 0 #0b0e1b; }
+.c svg.i { width: 40px; height: 40px; }
+.c .on { background: #262f55; border-color: var(--k); color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.04), 0 0 18px var(--g); }
+.c .on b { transform: translateY(-3px) scale(1.06); }
+/* D: koyu kartlar, seçilinin altında sarı çizgi ve ok */
+.d { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.d div { position: relative; text-align: center; padding: 10px 4px 12px; border-radius: 12px 12px 4px 4px; background: linear-gradient(#262f55, #1a2040); color: #9aa3c2; font-size: 14.5px; border-bottom: 4px solid #2a3252; }
+.d svg.i { width: 46px; height: 46px; margin: 0 auto 4px; filter: grayscale(.6) brightness(.8); }
+.d .on { background: linear-gradient(#36407a, #232b52); color: #fff; border-bottom-color: var(--y); } .d .on svg.i { filter: none; transform: scale(1.1); }
+.d .on::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--y); border-bottom: 0; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- boya tabancası -->
+    <symbol id="boya" viewBox="0 0 48 48"><rect x="10" y="16" width="18" height="28" rx="4" fill="#ff5fa8" stroke="#14182e" stroke-width="2.5"/><rect x="10" y="24" width="18" height="10" fill="#ffc629" stroke="#14182e" stroke-width="2"/><path d="M13 9h12l3 7H10z" fill="#d5dae0" stroke="#14182e" stroke-width="2.5" stroke-linejoin="round"/><rect x="16" y="3" width="7" height="6" rx="1.5" fill="#3a3e48" stroke="#14182e" stroke-width="2.2"/><path d="M13 19v20" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".6"/><circle cx="31" cy="5" r="2.2" fill="#38c8ff"/><circle cx="37" cy="9" r="2.8" fill="#38c8ff"/><circle cx="33" cy="12" r="1.8" fill="#6fdc7a"/><circle cx="42" cy="5" r="2" fill="#ff5fa8"/><circle cx="41" cy="14" r="2.4" fill="#ffc629"/></symbol>
+    <!-- jant -->
+    <symbol id="jant" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#22252c" stroke="#14182e" stroke-width="2.5"/><circle cx="24" cy="24" r="14" fill="#c3c9d2" stroke="#14182e" stroke-width="2"/><g fill="#5d6573"><path d="M24 12l3 9h-6z"/><path d="M35.4 20.3l-7.7 5.6-1.9-5.7z"/><path d="M31 33.7l-7-5.4 4.8-3.6z"/><path d="M17 33.7l2.2-9 4.8 3.6z"/><path d="M12.6 20.3l9.6-.1-1.9 5.7z"/></g><circle cx="24" cy="24" r="4" fill="#e4432f" stroke="#14182e" stroke-width="2"/><path d="M11 13a17 17 0 0 1 9-6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".5"/></symbol>
+    <!-- performans: turbo + şimşek -->
+    <symbol id="perf" viewBox="0 0 48 48"><circle cx="21" cy="25" r="16" fill="#8d96a3" stroke="#14182e" stroke-width="2.5"/><circle cx="21" cy="25" r="10" fill="#3a3e48" stroke="#14182e" stroke-width="2"/><g stroke="#c3c9d2" stroke-width="2.6" stroke-linecap="round"><path d="M21 25l0-8"/><path d="M21 25l7.6-2.5"/><path d="M21 25l4.7 6.5"/><path d="M21 25l-4.7 6.5"/><path d="M21 25l-7.6-2.5"/></g><circle cx="21" cy="25" r="2.6" fill="#ffc629"/><path d="M33 3l-7 13h6l-4 11 12-15h-7l5-9z" fill="#ffc629" stroke="#14182e" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+    <!-- ışık: far + neon -->
+    <symbol id="isik" viewBox="0 0 48 48"><path d="M4 30h40" stroke="#a03cff" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M6 30h36" stroke="#e9b8ff" stroke-width="2" stroke-linecap="round"/><path d="M8 22c0-8 6-13 13-13h4v24h-4c-7 0-13-4-13-11z" fill="#e8edf2" stroke="#14182e" stroke-width="2.5" stroke-linejoin="round"/><rect x="25" y="12" width="7" height="18" rx="2" fill="#5d6573" stroke="#14182e" stroke-width="2.2"/><g stroke="#ffe27a" stroke-width="3" stroke-linecap="round"><path d="M36 13l7-3"/><path d="M36 21h8"/><path d="M36 29l7 3"/></g><path d="M12 18a8 8 0 0 1 6-5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/></symbol>
+  </defs>
+</svg>
+
+<h2>A) Oyunun ana düğmeleri gibi <small>eğik plaka, ikon üstten taşar, seçili olan sarı parlar</small></h2>
+<div class="box"><div class="a">
+  <div><svg class="i"><use href="#boya"/></svg>Görünüm</div><div><svg class="i"><use href="#jant"/></svg>Jant ve kanat</div><div class="on"><svg class="i"><use href="#perf"/></svg>Performans</div><div><svg class="i"><use href="#isik"/></svg>Işık ve cam</div>
+</div></div>
+
+<h2>B) Tek ray, kayan sarı hap <small>en sade, yer kaplamaz</small></h2>
+<div class="box"><div class="b">
+  <div><svg class="i"><use href="#boya"/></svg>Görünüm</div><div><svg class="i"><use href="#jant"/></svg>Jant ve kanat</div><div class="on"><svg class="i"><use href="#perf"/></svg>Performans</div><div><svg class="i"><use href="#isik"/></svg>Işık ve cam</div>
+</div></div>
+
+<h2>C) Renkli rozetler <small>her kategorinin kendi rengi, seçili olan parlar ve yükselir</small></h2>
+<div class="box"><div class="c">
+  <div style="--l:#ff8ac2;--d:#c2307a;--k:#ff5fa8;--g:rgba(255,95,168,.35)"><b><svg class="i"><use href="#boya"/></svg></b>Görünüm</div>
+  <div style="--l:#9fb0c8;--d:#3f4a63;--k:#c3c9d2;--g:rgba(195,201,210,.3)"><b><svg class="i"><use href="#jant"/></svg></b>Jant ve kanat</div>
+  <div class="on" style="--l:#ffe07a;--d:#e08a10;--k:#ffc629;--g:rgba(255,198,41,.4)"><b><svg class="i"><use href="#perf"/></svg></b>Performans</div>
+  <div style="--l:#c88aff;--d:#6a2bb8;--k:#a03cff;--g:rgba(160,60,255,.4)"><b><svg class="i"><use href="#isik"/></svg></b>Işık ve cam</div>
+</div></div>
+<h2>D) Sekme kartları <small>seçilmeyenler sönük, seçili olan renkli ve altında sarı ok</small></h2>
+<div class="box"><div class="d">
+  <div><svg class="i"><use href="#boya"/></svg>Görünüm</div><div><svg class="i"><use href="#jant"/></svg>Jant ve kanat</div><div class="on"><svg class="i"><use href="#perf"/></svg>Performans</div><div><svg class="i"><use href="#isik"/></svg>Işık ve cam</div>
+</div></div>
+</body></html>

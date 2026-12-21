@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>Yeni araçlar</title><style>
+body{margin:0;background:#20263c;color:#fff;font:600 15px "Segoe UI",Arial}main{max-width:1240px;margin:auto;padding:18px}h2{margin:20px 0 10px;font-size:22px}h2 small{font-size:14px;color:#aeb6cc;font-weight:600;margin-left:8px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.car{background:#d3cfc5;border-radius:12px;color:#1d2440;text-align:center;padding:6px 4px 10px;cursor:pointer}.car canvas{width:100%;display:block}.car b{font-size:17px}p{color:#aeb6cc;margin:0}@media(max-width:700px){.row{grid-template-columns:repeat(2,1fr)}}</style>
+<main><p>Araca tıkla: sağ yarısı döndürür, sol yarısı rengini değiştirir.</p></main><script>
+const ISO_X = 32, ISO_Y = 16, ISO_Z = 39;
+const iso = (x, y, z = 0) => [(x - y) * ISO_X, (x + y) * ISO_Y - z * ISO_Z];
+const unIso = (sx, sy) => [(sx / ISO_X + sy / ISO_Y) / 2, (sy / ISO_Y - sx / ISO_X) / 2];
+
+const shadeCache = {};
+function shade(hex, f) {
+  const k = hex + f.toFixed(2);
+  if (shadeCache[k]) return shadeCache[k];
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f));
+  return shadeCache[k] = `rgb(${ch})`;
+}
+function poly(g, pts, fill, stroke, lw = 1) {
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); }
+}
+const ground = (g, x1, y1, x2, y2, c, z = 0) => poly(g, [iso(x1, y1, z), iso(x2, y1, z), iso(x2, y2, z), iso(x1, y2, z)], c);
+function box(g, x, y, z, w, d, h, c) {
+  const X = x + w, Y = y + d, Z = z + h, st = shade(c, .55);
+  poly(g, [iso(x, y, Z), iso(X, y, Z), iso(X, Y, Z), iso(x, Y, Z)], shade(c, 1.15), st, .8);
+  poly(g, [iso(x, Y, Z), iso(X, Y, Z), iso(X, Y, z), iso(x, Y, z)], shade(c, .95), st, .8);
+  poly(g, [iso(X, y, Z), iso(X, Y, Z), iso(X, Y, z), iso(X, y, z)], shade(c, .75), st, .8);
+}
+function cyl(g, x, y, z, r, h, c) {
+  const [bx, by] = iso(x, y, z), [, ty] = iso(x, y, z + h), rx = r * 45, ry = r * 22.6;
+  g.lineWidth = .8; g.strokeStyle = shade(c, .55);
+  g.fillStyle = shade(c, .85); g.beginPath(); g.ellipse(bx, by, rx, ry, 0, 0, Math.PI); g.lineTo(bx - rx, ty); g.ellipse(bx, ty, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = shade(c, 1.15); g.beginPath(); g.ellipse(bx, ty, rx, ry, 0, 0, 7); g.fill(); g.stroke();
+}
+// Dik bir yüzeye düz çizim yapmak için: u yatay, v yukarı
+function plane(g, o, u, v, fn) {
+  const O = iso(...o), U = iso(...u), V = iso(...v);
+  g.save(); g.transform(U[0], U[1], V[0], V[1], O[0], O[1]); fn(); g.restore();
+}
+
+</script><script src="deneme/js/arac.js?23"></script><script src="deneme/js/filo.js?23"></script><script>
+const SEG = [['Halk', 'mahallenin efsaneleri'], ['Orta', 'günlük yeni nesil'], ['Lüks', 'ağır abiler'], ['S Segment', 'aşırı lüks']], PAL = ['#c9261f', '#2b63b8', '#e9e7e0', '#f2b211', '#3c8f4d', '#2c3036', '#aab2ba', '#8e1620', '#ff7a14', '#1f8f86'];
+const START = { sahbaz: '#c9261f', bulbul: '#5f9fc4', boros: '#e9e7e0', atmaca: '#3c8f4d', kiyo: '#f27a1a', ay20: '#c9261f', aslan: '#2b63b8', egeli: '#e9e7e0' }; let first = 0;
+SEG.forEach(([n, d], i) => { const h = document.createElement('h2'); h.innerHTML = n + '<small>' + d + '</small>'; const row = document.createElement('div'); row.className = 'row'; document.querySelector('main').append(h, row);
+  Object.entries(FLEET).filter(([, m]) => m.seg === i).forEach(([k, m]) => { const e = document.createElement('div'), cv = document.createElement('canvas'); e.className = 'car'; cv.width = 640; cv.height = 440; e.append(cv); e.insertAdjacentHTML('beforeend', '<b>' + m.name + '</b>'); row.append(e); let dir = 0, c = START[k] || m.col;
+    const draw = () => { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 640, 440); g.translate(320, 318); g.scale(4, 4); drawModel(g, k, m, 0, 0, 0, dir, { c }, 5); }; draw();
+    e.onclick = ev => { const b = e.getBoundingClientRect(); if (ev.clientX > b.left + b.width / 2) dir = (dir + 1) % 4; else c = PAL[(PAL.indexOf(c) + 1) % PAL.length]; draw(); }; }); });
+</script></html>

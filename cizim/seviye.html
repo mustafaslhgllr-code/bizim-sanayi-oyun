@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Seviye göstergesi</title>
+<style>
+:root { --ink:#1d2440; --cream:#fff6e0; --yellow:#ffc629; --red:#d8402f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #8fc76c; color: var(--ink); font: 600 15px/1.4 "Trebuchet MS","Segoe UI",sans-serif; padding: 18px 24px; }
+section { margin-bottom: 22px; } h2 { font-size: 18px; margin: 0 0 10px; }
+.hud { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+.money { height: 46px; background: var(--ink); color: #fff; border-radius: 8px; padding: 0 14px; display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 800; }
+.big { display: flex; gap: 60px; align-items: center; padding-left: 10px; } .big .lv { zoom: 2; } .steps { display: flex; gap: 14px; text-align: center; font-size: 13px; } .steps svg { display: block; width: 64px; height: 64px; margin: auto; }
+.lv { display: flex; align-items: center; } .lv > svg { width: 66px; height: 66px; position: relative; z-index: 1; flex: none; filter: drop-shadow(0 2px 0 rgba(29,36,64,.35)); }
+.lvbar { margin-left: -16px; width: 186px; height: 46px; background: var(--ink); color: #fff; border-radius: 0 10px 10px 0; padding: 6px 11px 0 24px; font-size: 12px; }
+.lvbar p { margin: 0 0 3px; display: flex; justify-content: space-between; line-height: 1.3; } .lvbar p b { color: var(--yellow); }
+.seg { display: flex; gap: 2px; } .seg i { flex: 1; height: 12px; background: #3b4566; transform: skewX(-18deg); border-radius: 2px; } .seg .f { background: var(--c); }
+.tube { height: 12px; border-radius: 6px; background: #3b4566; overflow: hidden; } .tube i { display: block; height: 100%; border-radius: 6px; background: repeating-linear-gradient(115deg, #ffc629 0 8px, #f58a1f 8px 16px); }
+</style></head><body><script>
+const P = (a, r) => [50 + Math.cos(a) * r, 50 + Math.sin(a) * r].map(v => v.toFixed(1)).join(' '), T = Math.PI * 2;
+const num = (l, y = 50, s = 30, c = '#fff') => `<text x="50" y="${y}" font-family="Arial Black,Arial" font-weight="900" font-size="${l > 9 ? s * .84 : s}" fill="${c}" text-anchor="middle" dominant-baseline="central">${l}</text>`;
+// 1: jant. Seviye arttıkça çelik, parlak alaşım, altın
+function jant(l) {
+  const [a, b, d] = l >= 20 ? ['#ffe07a', '#e0a21b', '#8a5a00'] : l >= 10 ? ['#ffffff', '#c3cbd8', '#6c768c'] : ['#c9d0da', '#98a2b3', '#586176']; let s = '';
+  for (let i = 0; i < 30; i++) { const t = i / 30 * T; s += `<path d="M${P(t, 49)}L${P(t + .07, 43.5)}" stroke="#11162a" stroke-width="3"/>`; }
+  let k = ''; for (let i = 0; i < 5; i++) { const t = i / 5 * T - T / 4; k += `<path d="M${P(t - .42, 20)}L${P(t - .2, 36)}L${P(t + .2, 36)}L${P(t + .42, 20)}Z" fill="${b}" stroke="${d}" stroke-width="1.5"/><path d="M${P(t - .2, 22)}L${P(t - .08, 35)}" stroke="${a}" stroke-width="2.5"/>`; }
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#2c3244" stroke="#11162a" stroke-width="3"/>${s}<circle cx="50" cy="50" r="41" fill="none" stroke="#4a5472" stroke-width="1.5"/><circle cx="50" cy="50" r="37" fill="#171b2c" stroke="${a}" stroke-width="4"/><path d="M50 50L${P(.5, 35)}A35 35 0 0 1 ${P(1.15, 35)}Z" fill="#d8402f"/>${k}<circle cx="50" cy="50" r="22" fill="#1d2440" stroke="${a}" stroke-width="3.5"/>${num(l, 51, 28)}</svg>`;
+}
+// 2: devir saati. İbre seviyenin doluluğunu gösterir
+function devir(l, p) {
+  const A = .75 * Math.PI, R = 1.5 * Math.PI, arc = (f, t, r, c, w) => `<path d="M${P(A + R * f, r)}A${r} ${r} 0 ${R * (t - f) > Math.PI ? 1 : 0} 1 ${P(A + R * t, r)}" fill="none" stroke="${c}" stroke-width="${w}"/>`; let s = '';
+  for (let i = 0; i <= 10; i++) { const t = A + R * i / 10; s += `<path d="M${P(t, 41)}L${P(t, i % 5 ? 35 : 32)}" stroke="${i > 7 ? '#ff6a55' : '#fff'}" stroke-width="${i % 5 ? 2 : 3.5}"/>`; }
+  const n = A + R * p;
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#c3cbd8" stroke="#1d2440" stroke-width="3"/><circle cx="50" cy="50" r="43" fill="#141930"/>${arc(.78, 1, 39, '#d8402f', 5)}${arc(0, p, 39, '#ffc629', 4)}${s}<path d="M${P(n - .12, 19)}L${P(n, 39)}L${P(n + .12, 19)}Z" fill="#ff4b36"/><circle cx="50" cy="50" r="21" fill="#1d2440" stroke="#ffc629" stroke-width="3"/>${num(l, 51, 27)}<text x="50" y="86" font-family="Arial" font-weight="800" font-size="9" fill="#c8cfe6" text-anchor="middle">SEVİYE</text></svg>`;
+}
+// 3: dişli ve anahtar
+function disli(l) {
+  let d = ''; for (let i = 0; i < 12; i++) { const t = i / 12 * T; d += `${i ? 'L' : 'M'}${P(t - .17, 40)}L${P(t - .11, 49)}L${P(t + .11, 49)}L${P(t + .17, 40)}`; }
+  return `<svg viewBox="0 0 100 100"><path d="${d}Z" fill="#ffc629" stroke="#1d2440" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="50" r="33" fill="#d8402f" stroke="#1d2440" stroke-width="3"/><path d="M26 38A28 28 0 0 1 60 24" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>${num(l, 51, 36)}</svg>`;
+}
+const seg = (p, c) => `<div class="seg">${Array.from({ length: 12 }, (_, i) => `<i class="${i < Math.round(p * 12) ? 'f' : ''}" style="--c:${c ? c : i < 7 ? '#6fdc7a' : i < 10 ? '#ffc629' : '#ff5a44'}"></i>`).join('')}</div>`;
+const X = 115, N = 184, p = X / N, lv = (svg, bar) => `<div class="lv">${svg}<div class="lvbar"><p><span>${X} / ${N} XP</span><b>${N - X} kaldı</b></p>${bar}</div></div>`;
+const hud = l => `<div class="hud">${l}<div class="money">🪙 719</div><div class="money">⭐ 11</div></div>`;
+const A = lv(jant(4), seg(p)), B = lv(devir(4, p), seg(p, '#ffc629')), C = lv(disli(4), `<div class="tube"><i style="width:${p * 100}%"></i></div>`);
+document.body.insertAdjacentHTML('beforeend',
+ `<section><h2>1. Jant</h2>${hud(A)}<div class="big">${A}<div class="steps"><div>${jant(4)}1-9 çelik</div><div>${jant(12)}10-19 krom</div><div>${jant(23)}20+ altın</div></div></div></section>
+  <section><h2>2. Devir saati</h2>${hud(B)}<div class="big">${B}</div></section><section><h2>3. Dişli</h2>${hud(C)}<div class="big">${C}</div></section>`);
+</script></body></html>

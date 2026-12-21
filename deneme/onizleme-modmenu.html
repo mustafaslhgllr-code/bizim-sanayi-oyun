@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Sade modifiye menüsü</title>
+<style>
+:root { --y: #ffc629; --ink: #1d2440; }
+body { margin: 0; background: #0b0e1b; color: #eef1fa; font: 600 14px "Segoe UI", Arial; padding: 14px; }
+.w { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.p { background: #151a2e; border: 3px solid #0b0e1b; border-bottom: 6px solid var(--y); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.hd { background: linear-gradient(#222a4b, #171d36); display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.hd b { background: linear-gradient(#fff0bd 1px, #ffdd70 2px, #f0aa12); color: var(--ink); padding: 4px 18px; border-radius: 6px; transform: skewX(-9deg); font-size: 17px; }
+.hd span { margin-left: auto; background: #242c4d; border-radius: 7px; padding: 4px 10px; } .hd i { font-style: normal; background: #2a3252; border-radius: 8px; padding: 4px 11px; }
+.stage { position: relative; height: 250px; background: radial-gradient(ellipse at 50% 85%, #39466b, #151a2e 70%); overflow: hidden; }
+.stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 80%, #151a2e 95%); } .hp, .cmp { z-index: 1; }
+.stage img { position: absolute; height: 260%; left: -168%; top: -26%; }
+.hp { position: absolute; left: 12px; top: 10px; background: rgba(11,14,27,.8); border-radius: 10px; padding: 6px 12px; } .hp b { font-size: 24px; } .hp small { color: #6fdc7a; font-size: 14px; margin-left: 4px; }
+.cmp { position: absolute; right: 12px; top: 10px; background: rgba(11,14,27,.8); border-radius: 10px; padding: 6px 10px; font-size: 13px; }
+.cmp div { display: flex; gap: 8px; align-items: center; } .cmp u { text-decoration: none; display: inline-block; width: 80px; height: 7px; background: #3a4266; border-radius: 4px; position: relative; } .cmp u em { position: absolute; inset: 0 auto 0 0; background: var(--y); border-radius: 4px; } .cmp u s { position: absolute; inset: 0 auto 0 0; background: #6fdc7a; border-radius: 4px; }
+.cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px 4px; }
+.cats div { text-align: center; background: #222a48; border: 2px solid #3d4871; border-radius: 12px; padding: 7px 4px; font-size: 15px; } .cats div i { display: block; font-size: 26px; font-style: normal; } .cats .on { border-color: var(--y); background: #323b60; color: var(--y); }
+.sub { display: flex; gap: 6px; padding: 6px 12px; } .sub span { background: #222a48; border-radius: 20px; padding: 5px 14px; font-size: 13.5px; } .sub .on { background: var(--y); color: var(--ink); font-weight: 800; }
+.row { display: flex; gap: 9px; padding: 6px 12px 10px; }
+.c { flex: 1; background: #222a48; border: 2px solid #3d4871; border-radius: 12px; padding: 8px 6px; text-align: center; position: relative; }
+.c .sw { width: 46px; height: 46px; border-radius: 50%; margin: 2px auto 6px; border: 3px solid #0b0e1b; } .c b { display: block; font-size: 13.5px; } .c small { color: #c5cce2; }
+.c.on { border-color: var(--y); background: #323b60; } .c.on::after { content: "✓"; position: absolute; top: 4px; right: 7px; color: var(--y); font-weight: 900; }
+.c .ic { font-size: 34px; display: block; margin: 0 0 4px; }
+.pak { margin: 0 12px; background: #1d2440; border-radius: 12px; padding: 9px 12px; display: flex; gap: 8px; align-items: center; }
+.pak > b { font-size: 14px; color: var(--y); margin-right: 4px; white-space: nowrap; } .pak div { flex: 1; background: #2a3252; border-radius: 9px; padding: 6px 8px; text-align: center; font-size: 13px; } .pak div small { display: block; color: #c5cce2; }
+.up { padding: 4px 12px 8px; display: grid; gap: 7px; }
+.ur { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; background: #222a48; border-radius: 11px; padding: 7px 10px; }
+.ur i { font-size: 24px; font-style: normal; } .ur b { display: block; font-size: 14.5px; } .ur small { color: #c5cce2; }
+.dots { display: flex; gap: 3px; margin-top: 3px; } .dots s { width: 18px; height: 6px; border-radius: 3px; background: #3a4266; } .dots s.f { background: var(--y); } .dots s.n { background: #6fdc7a; }
+.ur .g { color: #6fdc7a; font-weight: 800; white-space: nowrap; }
+.btn { background: linear-gradient(#b4ec9c, #6fc45c); color: var(--ink); border-radius: 9px; padding: 7px 12px; font-weight: 800; white-space: nowrap; } .btn.gr { background: #3a4266; color: #8f99bb; }
+.cart { margin-top: auto; display: flex; align-items: center; gap: 10px; background: #0f1326; padding: 10px 12px; border-top: 2px solid #2a3252; }
+.cart .ch { display: flex; gap: 5px; flex: 1; flex-wrap: wrap; } .cart .ch span { background: #242c4d; border-radius: 7px; padding: 3px 8px; font-size: 12.5px; }
+.cart .tot { font-size: 18px; font-weight: 900; white-space: nowrap; } .cart .no { background: #2a3252; border-radius: 9px; padding: 9px 12px; } .cart .ok { background: linear-gradient(#ffe07a, #f5b21b); color: var(--ink); border-radius: 9px; padding: 9px 16px; font-weight: 900; font-size: 16px; }
+.lbl { font-size: 13px; color: #8f99bb; padding: 0 12px; margin-top: 4px; }
+.note { grid-column: 1 / -1; background: #171d36; border-radius: 12px; padding: 10px 16px; font-size: 14px; line-height: 1.55; } .note b { color: var(--y); }
+</style></head><body>
+<div class="w">
+<div class="p">
+  <div class="hd"><b>Mercedes-AMG GT R</b><span>🪙 8.448.907</span><i>✕</i></div>
+  <div class="stage" style="background:url(../model3d/cikti/v82-gtr-studyo.jpg) -14px -190px / 820px auto"><div class="hp"><b>601</b> beygir<small>+16</small></div>
+    <div class="cmp"><div>Güç <u><s style="width:72%"></s><em style="width:68%"></em></u></div><div>Hız <u><s style="width:80%"></s><em style="width:80%"></em></u></div><div>Görünüş <u><s style="width:88%"></s><em style="width:70%"></em></u></div></div></div>
+  <div class="cats"><div class="on"><i>🎨</i>Görünüm</div><div><i>🛞</i>Jant ve kanat</div><div><i>⚡</i>Performans</div><div><i>✨</i>Işık ve cam</div></div>
+  <div class="sub"><span class="on">Renk</span><span>Kaplama</span><span>Şerit</span></div>
+  <div class="row">
+    <div class="c"><div class="sw" style="background:#c8d1da"></div><b>Fabrika</b><small>Takılı</small></div>
+    <div class="c on"><div class="sw" style="background:#64bf2c"></div><b>Yeşil cehennem</b><small>🪙 2.500</small></div>
+    <div class="c"><div class="sw" style="background:#e4432f"></div><b>Ateş kırmızı</b><small>🪙 2.500</small></div>
+    <div class="c"><div class="sw" style="background:#1d1f24"></div><b>Gece siyahı</b><small>🪙 2.500</small></div>
+    <div class="c"><div class="sw" style="background:linear-gradient(135deg,#ffd34d,#f58a1f)"></div><b>Daha fazla</b><small>12 renk ›</small></div>
+  </div>
+  <div class="cart"><div class="ch"><span>Yeşil boya ✕</span><span>Karbon kanat ✕</span><span>Mat karbon egzoz ✕</span></div><div class="tot">🪙 18.000</div><div class="no">Geri al</div><div class="ok">Onayla</div></div>
+</div>
+
+<div class="p">
+  <div class="hd"><b>Mercedes-AMG GT R</b><span>🪙 8.448.907</span><i>✕</i></div>
+  <div class="stage" style="height:160px;background:url(../model3d/cikti/v82-gtr-studyo.jpg) -14px -235px / 820px auto"><div class="hp"><b>601</b> beygir<small>+56</small></div>
+    <div class="cmp"><div>0-100 <b style="margin-left:6px">2,0 sn</b> <small style="color:#6fdc7a">−0,2</small></div><div>Son hız <b style="margin-left:6px">352</b> <small style="color:#6fdc7a">+9</small></div></div></div>
+  <div class="cats"><div><i>🎨</i>Görünüm</div><div><i>🛞</i>Jant ve kanat</div><div class="on"><i>⚡</i>Performans</div><div><i>✨</i>Işık ve cam</div></div>
+  <div class="lbl">13 parça yerine 5 grup. Her grup tek düğmeyle bir üst seviyeye çıkar.</div>
+  <div class="up">
+    <div class="ur"><i>⚙️</i><div><b>Motor</b><small>Motor, ECU, soğutma</small><div class="dots"><s class="f"></s><s class="f"></s><s class="n"></s><s></s><s></s></div></div><span class="g">+24 bg</span><span class="btn">🪙 6.000</span></div>
+    <div class="ur"><i>🌀</i><div><b>Turbo ve hava</b><small>Turbo, hava filtresi, manifold</small><div class="dots"><s class="f"></s><s></s><s></s><s></s><s></s></div></div><span class="g">+18 bg</span><span class="btn">🪙 4.500</span></div>
+    <div class="ur"><i>🚀</i><div><b>Nitro</b><small>Kalkışta ani güç</small><div class="dots"><s class="f"></s><s class="f"></s><s class="f"></s><s class="n"></s><s></s></div></div><span class="g">+14 bg</span><span class="btn">🪙 8.000</span></div>
+    <div class="ur"><i>🕹️</i><div><b>Şanzıman</b><small>Şanzıman, debriyaj</small><div class="dots"><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s><s class="f"></s></div></div><span class="g">En üstte</span><span class="btn gr">Tamam</span></div>
+    <div class="ur"><i>🛞</i><div><b>Yol tutuş</b><small>Lastik, süspansiyon, hafifletme</small><div class="dots"><s class="f"></s><s class="f"></s><s></s><s></s><s></s></div></div><span class="g">−0,1 sn</span><span class="btn">🪙 5.200</span></div>
+  </div>
+  <div class="cart"><div class="ch"><span>Motor 3. seviye ✕</span><span>Nitro 4. seviye ✕</span></div><div class="tot">🪙 14.000</div><div class="no">Geri al</div><div class="ok">Onayla</div></div>
+</div>
+
+<div class="note"><b>Neler değişiyor:</b> 8 sekme yerine <b>4 büyük kategori</b> (Görünüm, Jant ve kanat, Performans, Işık ve cam). Her kategoride en fazla 3 küçük seçenek. Kartlar büyük ve az: önce en çok kullanılanlar, gerisi “Daha fazla”da. Performansta 13 parça yerine <b>5 grup</b>, her biri tek düğmeyle yükselir; yeşil çizgi seçtiğin yeni seviyeyi gösterir. Altta <b>sepet</b>: ne değiştirdiğin tek tek yazar, istemediğini ✕ ile çıkarırsın, sonra tek <b>Onayla</b>. Üstte güç/hız/görünüş çubukları değişikliğin etkisini anında gösterir.</div>
+</div>
+</body></html>

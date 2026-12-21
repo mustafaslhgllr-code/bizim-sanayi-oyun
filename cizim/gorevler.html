@@ -1,0 +1,5 @@
+﻿<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>görevler</title><style>body{margin:0}iframe{border:0;width:1200px;height:800px;display:block}</style><iframe id="f" src="../deneme/index.html"></iframe><script>
+const win = location.search.includes('p=2');
+f.onload = () => setTimeout(() => { const d = f.contentDocument, e = d.createElement('script'); e.textContent = `resetting = true; closePanel(); pending.length = 0; closePanel(); S.coins = 5095; S.gems = 8; S.lvl = 5; S.xp = 124; S.quest = 1; S.qdone = []; S.stats.total = 8; S.stats.hand = 1; hud(); ` + (win ? `ACT.quests(); $('panel').style.maxHeight = '760px';` : ``); d.body.append(e); }, 2500);
+</script></html>
+

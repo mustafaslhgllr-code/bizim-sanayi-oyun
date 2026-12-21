@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>İş baloncuğu önizleme</title>
+<style>body{margin:0;background:#1d2440}canvas{display:block}</style></head>
+<body><canvas id="c" width="900" height="440"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d'), S2 = +(location.hash.slice(1) || 1);
+if (S2 > 1) { c.width = 900 * S2; c.height = 440 * S2; c.style.width = '900px'; g.scale(S2, S2); }
+// zemin: oyundaki gri kaldırım tonu
+g.fillStyle = '#b8bcc4'; g.fillRect(0, 0, 900, 440);
+g.strokeStyle = 'rgba(0,0,0,.06)'; for (let i = -900; i < 900; i += 40) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 440 * 2, 440); g.stroke(); g.beginPath(); g.moveTo(i + 900, 0); g.lineTo(i + 900 - 880, 440); g.stroke(); }
+
+const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+function saat(x, y, r, col) { g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y - r * .6); g.lineTo(x, y); g.lineTo(x + r * .5, y + r * .2); g.stroke(); }
+function kalp(x, y) { g.font = '900 17px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff5f8f'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeText('♥', x, y); g.fillText('♥', x, y); }
+
+// ŞU ANKİ
+function eski(x, y, j, pet) {
+  g.save(); g.translate(x, y); const h = 36; g.font = '700 12.5px "Segoe UI", Arial'; const w = Math.max(g.measureText(j.name).width, 44) + 42;
+  g.fillStyle = '#fff'; g.strokeStyle = '#1d2440'; g.lineWidth = 2; g.lineJoin = 'round';
+  rr(-w / 2, -h - 8, w, h, 9); g.stroke(); g.fill(); g.beginPath(); g.moveTo(-6, -9); g.lineTo(0, 0); g.lineTo(6, -9); g.stroke(); g.fill();
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#1d2440'; const tx = -w / 2 + 33, mid = -h / 2 - 8; g.fillText(j.name, tx, mid - 7);
+  g.font = '600 11px "Segoe UI", Arial'; g.fillStyle = '#5a5f78'; g.fillText(j.t, tx, mid + 8);
+  g.font = '19px "Segoe UI Emoji", Arial'; g.fillText(j.icon, -w / 2 + 5, mid + 1); if (pet) kalp(w / 2 - 3, -h - 8); g.restore();
+}
+
+// A: Koyu kart, altın çerçeve (oyunun menüleriyle aynı dil)
+function A(x, y, j, pet, ad) {
+  g.save(); g.translate(x, y); const h = 40; g.font = '800 13px "Segoe UI", Arial'; const w = Math.max(g.measureText(j.name).width, 50) + 58;
+  const L = -w / 2, T = -h - 10;
+  g.fillStyle = 'rgba(10,14,30,.3)'; rr(L + 2, T + 3, w, h, 12); g.fill();
+  const gr = g.createLinearGradient(0, T, 0, T + h); gr.addColorStop(0, '#2c3560'); gr.addColorStop(1, '#1a2040'); g.fillStyle = gr;
+  g.beginPath(); g.roundRect(L, T, w, h, 12); g.moveTo(-7, T + h); g.lineTo(0, -1); g.lineTo(7, T + h); g.fill();
+  g.strokeStyle = ad ? '#ffd84a' : '#ffc629'; g.lineWidth = 2.2; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(L + 12, T); g.lineTo(L + w - 12, T); g.arcTo(L + w, T, L + w, T + 12, 12); g.lineTo(L + w, T + h - 12); g.arcTo(L + w, T + h, L + w - 12, T + h, 12); g.lineTo(7, T + h); g.lineTo(0, -1); g.lineTo(-7, T + h); g.lineTo(L + 12, T + h); g.arcTo(L, T + h, L, T + h - 12, 12); g.lineTo(L, T + 12); g.arcTo(L, T, L + 12, T, 12); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L + 12, T + 2.5); g.lineTo(L + w - 12, T + 2.5); g.stroke();
+  // ikon rozeti
+  const ix = L + 22, iy = T + h / 2; const rg = g.createRadialGradient(ix - 4, iy - 5, 2, ix, iy, 15); rg.addColorStop(0, '#ffe58a'); rg.addColorStop(1, '#f0a818'); g.fillStyle = rg;
+  g.beginPath(); g.arc(ix, iy, 14, 0, 7); g.fill(); g.strokeStyle = '#14182e'; g.lineWidth = 2; g.stroke();
+  g.font = '16px "Segoe UI Emoji", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(j.icon, ix, iy + 1);
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '800 13px "Segoe UI", Arial'; g.fillText(j.name, ix + 20, iy - 7);
+  saat(ix + 25, iy + 9, 4.5, '#ffc629'); g.fillStyle = '#ffc629'; g.font = '700 11px "Segoe UI", Arial'; g.fillText(j.t, ix + 33, iy + 9.5);
+  if (ad) { g.fillStyle = '#ffc629'; rr(L + w - 30, T - 8, 28, 14, 7); g.fill(); g.fillStyle = '#1d2440'; g.font = '900 9px Arial'; g.textAlign = 'center'; g.fillText('REK', L + w - 16, T - 0.5); }
+  if (pet) kalp(L + w - 2, T); g.restore();
+}
+
+// B: Beyaz kart, renkli ikon kutusu ve süre hapı
+function B(x, y, j, pet, ad) {
+  g.save(); g.translate(x, y); const h = 42; g.font = '800 13px "Segoe UI", Arial'; const w = Math.max(g.measureText(j.name).width, 60) + 60;
+  const L = -w / 2, T = -h - 10;
+  g.fillStyle = 'rgba(20,24,46,.25)'; g.beginPath(); g.roundRect(L + 1, T + 4, w, h, 14); g.fill();
+  g.fillStyle = ad ? '#fff4c4' : '#fff'; g.beginPath(); g.roundRect(L, T, w, h, 14); g.fill();
+  g.beginPath(); g.moveTo(-8, T + h - 1); g.quadraticCurveTo(-1, T + h + 3, 0, -1); g.quadraticCurveTo(3, T + h + 3, 8, T + h - 1); g.fill();
+  g.strokeStyle = '#1d2440'; g.lineWidth = 2; g.beginPath(); g.roundRect(L, T, w, h, 14); g.stroke();
+  g.fillStyle = ad ? '#fff4c4' : '#fff'; g.fillRect(-7, T + h - 2, 14, 4);
+  g.beginPath(); g.moveTo(-8, T + h); g.quadraticCurveTo(-1, T + h + 3, 0, -1); g.quadraticCurveTo(3, T + h + 3, 8, T + h); g.stroke();
+  // renkli ikon kutusu
+  const bx = L + 6, by = T + 6, bs = h - 12; const kg = g.createLinearGradient(0, by, 0, by + bs); kg.addColorStop(0, j.c1); kg.addColorStop(1, j.c2); g.fillStyle = kg; rr(bx, by, bs, bs, 9); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx + 7, by + 3); g.lineTo(bx + bs - 7, by + 3); g.stroke();
+  g.font = '17px "Segoe UI Emoji", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(j.icon, bx + bs / 2, by + bs / 2 + 1);
+  const tx = bx + bs + 8; g.textAlign = 'left'; g.fillStyle = '#1d2440'; g.font = '800 13px "Segoe UI", Arial'; g.fillText(j.name, tx, T + 14);
+  g.font = '700 10.5px "Segoe UI", Arial'; const tw = g.measureText(j.t).width + 22; g.fillStyle = '#eef0f6'; rr(tx, T + 22, tw, 14, 7); g.fill();
+  saat(tx + 8, T + 29, 3.8, '#5a5f78'); g.fillStyle = '#5a5f78'; g.fillText(j.t, tx + 15, T + 29.5);
+  if (pet) kalp(L + w - 3, T); g.restore();
+}
+
+// C: Çizgi film konuşma balonu, yuvarlak hatlı
+function C(x, y, j, pet, ad) {
+  g.save(); g.translate(x, y); const h = 40; g.font = '900 13px "Segoe UI", Arial'; const w = Math.max(g.measureText(j.name).width, 50) + 52;
+  const L = -w / 2, T = -h - 12;
+  const sekil = () => { g.beginPath(); g.roundRect(L, T, w, h, h / 2); g.moveTo(-10, T + h - 2); g.quadraticCurveTo(-4, T + h + 6, -6, -2); g.quadraticCurveTo(4, T + h + 4, 8, T + h - 2); };
+  g.save(); g.translate(2, 3); sekil(); g.fillStyle = 'rgba(20,24,46,.28)'; g.fill(); g.restore();
+  sekil(); g.strokeStyle = '#1d2440'; g.lineWidth = 4.5; g.lineJoin = 'round'; g.stroke();
+  const gr = g.createLinearGradient(0, T, 0, T + h); gr.addColorStop(0, ad ? '#fff8d0' : '#ffffff'); gr.addColorStop(1, ad ? '#ffe68a' : '#e4e9f4'); g.fillStyle = gr; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(L + h / 2, T + 4); g.lineTo(L + w - h / 2, T + 4); g.stroke();
+  const ix = L + h / 2, iy = T + h / 2; g.fillStyle = '#ffc629'; g.beginPath(); g.arc(ix, iy, 13, 0, 7); g.fill(); g.strokeStyle = '#1d2440'; g.lineWidth = 2; g.stroke();
+  g.font = '15px "Segoe UI Emoji", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(j.icon, ix, iy + 1);
+  g.textAlign = 'left'; g.fillStyle = '#1d2440'; g.font = '900 13px "Segoe UI", Arial'; g.fillText(j.name, ix + 19, iy - 6);
+  g.font = '700 11px "Segoe UI", Arial'; g.fillStyle = '#e4432f'; g.fillText('⏱ ' + j.t, ix + 19, iy + 9);
+  if (pet) kalp(L + w - 6, T + 2); g.restore();
+}
+
+const yag = { name: 'Yağ değişimi', t: '26 sn', icon: '🛢️', c1: '#ffcf5a', c2: '#f29a1a' };
+const fren = { name: 'Fren bakımı', t: '3 dk 30 sn', icon: '🛞', c1: '#ff8f7a', c2: '#e4432f' };
+const yik = { name: 'Yıkama', t: '7 sn', icon: '🧽', c1: '#8fdcff', c2: '#3aa6d8' };
+g.textAlign = 'center'; g.font = '800 16px "Segoe UI", Arial';
+const bas = (t, x) => { g.fillStyle = '#1d2440'; g.textAlign = 'center'; g.font = '900 17px "Segoe UI", Arial'; g.fillText(t, x, 34); };
+bas('Şu anki', 110); bas('A: Koyu + altın', 330); bas('B: Beyaz kart', 555); bas('C: Çizgi film', 780);
+eski(110, 140, yag, true); eski(110, 250, fren); eski(110, 360, yik);
+A(330, 140, yag, true); A(330, 250, fren); A(330, 360, yik, false, true);
+B(555, 140, yag, true); B(555, 250, fren); B(555, 360, yik, false, true);
+C(780, 140, yag, true); C(780, 250, fren); C(780, 360, yik, false, true);
+g.font = '600 12px "Segoe UI", Arial'; g.fillStyle = '#3a3f58'; g.textAlign = 'left'; g.fillText('Alttaki örnekler: reklamla gelen müşteri', 640, 425);
+</script></body></html>

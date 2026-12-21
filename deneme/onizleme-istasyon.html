@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>İstasyon önizleme</title>
+<style>
+body { margin: 0; background: #171d36; color: #eef1fa; font: 600 14px "Segoe UI", Arial; }
+h1 { font-size: 22px; margin: 16px 20px 4px; color: #ffc629; } p.s { margin: 0 20px 10px; color: #b4bcd6; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 20px 20px; }
+.st { background: linear-gradient(#2c3560, #212949); border: 2px solid #38436d; border-radius: 12px; padding: 8px 10px 10px; }
+.st canvas { width: 100%; height: 210px; display: block; }
+.st b { font-size: 17px; } .st i { float: right; font-style: normal; background: #ffc629; color: #1d2440; border-radius: 8px; padding: 1px 8px; font-weight: 800; }
+.st small { display: block; color: #b4bcd6; margin-top: 3px; } .st .j { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .st .j span { background: #171d36; border-radius: 6px; padding: 2px 7px; font-size: 12.5px; }
+.st .j em { font-style: normal; color: #ffc629; }
+</style></head><body>
+<h1>Yeni istasyonlar</h1><p class="s">Her araç derdine göre doğru istasyona gider. Tek liftle her iş yapılmaz. (Sarı rozet: açıldığı seviye, sarı rakam: işin açıldığı seviye)</p>
+<div class="grid" id="g"></div>
+<script>
+const ISO_X = 32, ISO_Y = 16, ISO_Z = 39;
+const iso = (x, y, z = 0) => [(x - y) * ISO_X, (x + y) * ISO_Y - z * ISO_Z];
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const ch = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f)); return `rgb(${ch})`; }
+function poly(g, pts, fill, stroke, lw = 1) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); } }
+const ground = (g, x1, y1, x2, y2, c, z = 0) => poly(g, [iso(x1, y1, z), iso(x2, y1, z), iso(x2, y2, z), iso(x1, y2, z)], c);
+function box(g, x, y, z, w, d, h, c) { const X = x + w, Y = y + d, Z = z + h, st = shade(c, .55);
+  poly(g, [iso(x, y, Z), iso(X, y, Z), iso(X, Y, Z), iso(x, Y, Z)], shade(c, 1.15), st, .8); poly(g, [iso(x, Y, Z), iso(X, Y, Z), iso(X, Y, z), iso(x, Y, z)], shade(c, .95), st, .8); poly(g, [iso(X, y, Z), iso(X, Y, Z), iso(X, Y, z), iso(X, y, z)], shade(c, .75), st, .8); }
+function cyl(g, x, y, z, r, h, c) { const [bx, by] = iso(x, y, z), [, ty] = iso(x, y, z + h), rx = r * 45, ry = r * 22.6; g.lineWidth = .8; g.strokeStyle = shade(c, .55);
+  g.fillStyle = shade(c, .85); g.beginPath(); g.ellipse(bx, by, rx, ry, 0, 0, Math.PI); g.lineTo(bx - rx, ty); g.ellipse(bx, ty, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = shade(c, 1.15); g.beginPath(); g.ellipse(bx, ty, rx, ry, 0, 0, 7); g.fill(); g.stroke(); }
+function plane(g, o, u, v, fn) { const O = iso(...o), U = iso(...u), V = iso(...v); g.save(); g.transform(U[0], U[1], V[0], V[1], O[0], O[1]); fn(); g.restore(); }
+// zemin: 2x3 kare, sarı çerçeve
+function pad(g, c1, c2) { ground(g, .06, .06, 1.94, 2.94, c1); ground(g, .16, .16, 1.84, 2.84, c2); }
+const T = performance.now();
+const ST = {
+  yikama: { n: 'Yıkama yeri', lv: 1, info: 'Köpük tabancası, su hortumu, kurulama.', jobs: [['Yıkama', 1], ['Cam filmi', 13]], draw(g) {
+    pad(g, '#2f7fd6', '#3c5f8a'); for (let i = 0; i < 6; i++) ground(g, .9, .4 + i * .4, 1.1, .5 + i * .4, '#2a3e5c');
+    box(g, .2, .2, 0, .14, .14, 1.6, '#9aa5b1'); box(g, 1.66, .2, 0, .14, .14, 1.6, '#9aa5b1'); box(g, .2, .2, 1.6, 1.6, .14, .12, '#2f7fd6');
+    plane(g, [.25, .35, 1.62], [1.5, 0, 0], [0, 0, .1], () => { g.fillStyle = '#fff'; g.font = '900 .7px Arial'; });
+    [.5, .9, 1.3].forEach(x => cyl(g, x, .3, 1.45, .05, .14, '#d5dae0'));
+    box(g, 1.62, 2.4, 0, .3, .4, .55, '#e4432f'); cyl(g, 1.77, 2.6, .55, .1, .18, '#ffc629');
+    g.strokeStyle = '#1d2440'; g.lineWidth = 3; g.beginPath(); g.moveTo(...iso(1.7, 2.45, .5)); g.bezierCurveTo(...iso(1.4, 2.6, 0), ...iso(1.2, 2.2, 0), ...iso(1.1, 2.0, .05)); g.stroke();
+    for (let i = 0; i < 10; i++) { const [a, b] = iso(.45 + (i % 5) * .3, .6 + Math.floor(i / 5) * 1.3, .2 + (i % 3) * .1); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(a, b, 4 + (i % 3) * 2, 0, 7); g.fill(); }
+  } },
+  lastik: { n: 'Lastik standı', lv: 1, info: 'Lastik sökme makinesi ve balans cihazı.', jobs: [['Patlak tamiri', 1], ['Lastik değişimi', 3], ['Rot balans', 4]], draw(g) {
+    pad(g, '#ffc629', '#59616f'); ground(g, .5, .9, 1.5, 2.1, '#4a5160');
+    box(g, .25, .25, 0, .55, .5, .7, '#d8402f'); cyl(g, .52, .5, .7, .24, .06, '#3a3e48'); box(g, .48, .22, .7, .08, .08, .55, '#9aa5b1'); box(g, .48, .22, 1.2, .3, .08, .07, '#9aa5b1');
+    box(g, 1.25, .25, 0, .5, .45, .75, '#2f7fd6'); plane(g, [1.25, .7, .45], [.5, 0, 0], [0, 0, .25], () => { g.fillStyle = '#7dff9a'; g.fillRect(.15, .25, .7, .5); });
+    cyl(g, 1.75, .48, .55, .2, .12, '#2a2d34');
+    for (let i = 0; i < 3; i++) cyl(g, .45, 2.5, i * .17, .26, .16, '#2a2d34'); for (let i = 0; i < 2; i++) cyl(g, 1.55, 2.55, i * .17, .26, .16, '#2a2d34');
+    box(g, .9, 1.3, 0, .2, .4, .18, '#ffc629');
+  } },
+  lift: { n: 'Servis lifti', lv: 2, info: 'Arabayı kaldırır, alttan yapılan işler.', jobs: [['Yağ değişimi', 2], ['Fren bakımı', 5], ['Egzoz', 10], ['Debriyaj', 12]], draw(g) {
+    pad(g, '#ffc629', '#59616f'); ground(g, .5, .4, .62, 2.6, '#79828f'); ground(g, 1.38, .4, 1.5, 2.6, '#79828f');
+    box(g, .1, 1.35, 0, .16, .3, 1.25, '#d8402f'); box(g, 1.74, 1.35, 0, .16, .3, 1.25, '#d8402f');
+    box(g, .26, 1.45, .55, .4, .1, .06, '#9aa5b1'); box(g, 1.34, 1.45, .55, .4, .1, .06, '#9aa5b1');
+    box(g, .16, 1.2, 1.25, 1.68, .6, .07, '#d8402f');
+    cyl(g, 1.65, 2.6, 0, .17, .3, '#2a2d34'); cyl(g, 1.65, 2.6, .3, .12, .35, '#ffc629');
+  } },
+  elektrik: { n: 'Elektrik ve teşhis', lv: 3, info: 'Arıza tespit cihazı, akü test, klima makinesi.', jobs: [['Akü', 3], ['Klima gazı', 7], ['Ses sistemi', 17]], draw(g) {
+    pad(g, '#a03cff', '#4a4470');
+    box(g, .2, .25, 0, .7, .45, .8, '#2c3f8f'); plane(g, [.25, .7, .45], [.6, 0, 0], [0, 0, .3], () => { g.fillStyle = '#0d1326'; g.fillRect(.05, .1, .9, .8); g.strokeStyle = '#38e0ff'; g.lineWidth = .05; g.beginPath(); for (let i = 0; i <= 10; i++) g.lineTo(.1 + i * .08, .5 + Math.sin(i * 1.3) * .25); g.stroke(); });
+    box(g, 1.2, .3, 0, .55, .45, .9, '#e8edf2'); plane(g, [1.22, .75, .5], [.5, 0, 0], [0, 0, .3], () => { g.fillStyle = '#2f7fd6'; g.beginPath(); g.arc(.3, .5, .2, 0, 7); g.fill(); g.fillStyle = '#e4432f'; g.beginPath(); g.arc(.7, .5, .2, 0, 7); g.fill(); });
+    box(g, .3, 2.3, 0, .35, .4, .4, '#2a2d34'); box(g, .36, 2.36, .4, .06, .06, .08, '#e4432f'); box(g, .55, 2.36, .4, .06, .06, .08, '#2f7fd6');
+    g.lineWidth = 3; [['#e4432f', .6], ['#1d2440', .9]].forEach(([c, k]) => { g.strokeStyle = c; g.beginPath(); g.moveTo(...iso(.5, .6, .8)); g.bezierCurveTo(...iso(.8 * k, 1.4, 0), ...iso(1, 1.6, 0), ...iso(1, 1.8, .2)); g.stroke(); });
+  } },
+  kaporta: { n: 'Kaporta ve boya kabini', lv: 6, info: 'Çekme tezgâhı, boya tabancası, fırın lambaları.', jobs: [['Göçük', 6], ['Boya', 8], ['Ön cam', 9], ['Kaza onarımı', 16]], draw(g) {
+    pad(g, '#e4432f', '#6a5a5a');
+    box(g, .12, .12, 0, .1, 2.76, 1.5, '#c9ced6'); box(g, .12, .12, 0, 1.76, .1, 1.5, '#d5dae0');
+    plane(g, [.22, .22, .4], [1.6, 0, 0], [0, 0, 1], () => { for (let i = 0; i < 3; i++) { g.fillStyle = '#fff6c8'; g.fillRect(.08 + i * .3, .1, .22, .8); } });
+    for (let i = 0; i < 4; i++) box(g, .4 + i * .35, .3, 1.5, .25, 2.4, .04, i % 2 ? '#b8bec8' : '#cdd2da');
+    box(g, 1.55, 2.3, 0, .3, .3, .9, '#6cb644'); g.strokeStyle = '#1d2440'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...iso(1.7, 2.45, .9)); g.quadraticCurveTo(...iso(1.6, 2.0, 1.1), ...iso(1.4, 1.8, .7)); g.stroke();
+    const [a, b] = iso(1.2, 1.5, .5); g.fillStyle = 'rgba(255,95,168,.35)'; g.beginPath(); g.ellipse(a, b, 26, 14, -.3, 0, 7); g.fill();
+  } },
+  motor: { n: 'Motor tezgâhı', lv: 14, info: 'Motor vinci ve sehpası. Ağır işler burada.', jobs: [['Triger', 14], ['Nitro', 19], ['Motor toplama', 22]], draw(g) {
+    pad(g, '#f58a1f', '#5f5a50');
+    box(g, .25, .2, 0, .14, .14, 1.9, '#ffc629'); box(g, .25, .2, 1.9, .14, 1.4, .12, '#ffc629'); g.strokeStyle = '#1d2440'; g.lineWidth = 2; g.beginPath(); g.moveTo(...iso(.32, 1.5, 1.9)); g.lineTo(...iso(.32, 1.5, 1.2)); g.stroke();
+    box(g, .1, 1.3, .7, .45, .45, .45, '#5d6573'); for (let i = 0; i < 4; i++) cyl(g, .2 + i * .09, 1.52, 1.15, .035, .08, '#2a2d34');
+    box(g, 1.1, 1.0, 0, .7, .9, .6, '#3a3e48'); box(g, 1.15, 1.05, .6, .6, .8, .05, '#8a5a34');
+    box(g, 1.25, 1.2, .65, .38, .45, .3, '#8d96a3'); cyl(g, 1.44, 1.42, .95, .1, .1, '#d8402f');
+    box(g, .3, 2.4, 0, 1.4, .45, .75, '#d8402f'); plane(g, [.3, 2.85, 0], [1.4, 0, 0], [0, 0, .75], () => { for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(.04, .06 + i * .31, .92, .25); g.fillStyle = '#e8edf2'; g.fillRect(.4, .16 + i * .31, .2, .04); } });
+  } },
+};
+const G = document.getElementById('g');
+for (const [k, s] of Object.entries(ST)) {
+  const d = document.createElement('div'); d.className = 'st';
+  d.innerHTML = `<canvas></canvas><b>${s.n}</b><i>${s.lv}. sv</i><small>${s.info}</small><div class="j">${s.jobs.map(([n, l]) => `<span>${n} <em>${l}</em></span>`).join('')}</div>`; G.appendChild(d);
+  const cv = d.querySelector('canvas'), w = cv.clientWidth, h = cv.clientHeight; cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.scale(2, 2);
+  g.translate(w / 2 + 18, h * .4); g.scale(1.15, 1.15); s.draw(g);
+}
+</script></body></html>

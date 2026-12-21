@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>cam</title><style>body{background:#667;margin:0}canvas{max-width:100%}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+// Yakın çekim: bir arabanın camları, yandan ve çaprazdan
+import * as THREE from 'three';
+import { makeRig } from './araba.js?9';
+const q = new URLSearchParams(location.search), key = q.get('l') || 'r12', { prepCar, paintCar } = await import('./modeller.js?' + (q.get('v') || Date.now()));
+const rig = makeRig(), W = 1000, H = 620, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const g = c.getContext('2d'); g.fillStyle = '#c4c0b4'; g.fillRect(0, 0, c.width, c.height); document.body.append(c);
+try { const car = await prepCar(key); paintCar(car, '#6b3fa0');
+  window.malzeme = car.children.map(e => { const m = e.material, b = new THREE.Box3(), I = e.geometry.index.array, P = e.geometry.attributes.position, v = new THREE.Vector3(); for (const i of I) b.expandByPoint(v.fromBufferAttribute(P, i)); return [e.userData.k, e.userData.w, m.color && m.color.getHexString(), +m.opacity.toFixed(2), m.transparent, m.side, m.map ? 'doku' : '', I.length / 3, [...b.min.toArray(), ...b.max.toArray()].map(x => +x.toFixed(2)).join(' ')].join('|'); });
+  if (q.get('olc')) { car.updateMatrixWorld(true); const R = new THREE.Raycaster(), V = (a, b, c) => new THREE.Vector3(a, b, c), hit = (o, d) => { R.set(o, d); car.children.forEach(e => { e.material.side = 2; }); const h = R.intersectObjects(car.children, false)[0]; return h ? h.point : null; }, f = x => x === null ? '-' : x.toFixed(3), X = [0, .2, .4, .55, .65, .72, .78], O = [];
+    O.push('kaput y (z satir, x sutun ' + X); for (let z = .5; z < 1.65; z += .07) O.push(z.toFixed(2) + ': ' + X.map(x => { const h = hit(V(x, 3, z), V(0, -1, 0)); return f(h && h.y); }).join(' '));
+    O.push('on cam z'); for (let y = 1; y < 1.62; y += .06) O.push(y.toFixed(2) + ': ' + X.map(x => { const h = hit(V(x, y, 3), V(0, 0, -1)); return f(h && h.z); }).join(' '));
+    O.push('arka cam z'); for (let y = 1; y < 1.62; y += .06) O.push(y.toFixed(2) + ': ' + X.map(x => { const h = hit(V(x, y, -3), V(0, 0, 1)); return f(h && h.z); }).join(' '));
+    const Z = [-.8, -.7, -.6, -.45, -.3, -.15, -.05, .05, .2, .35, .45, .55]; O.push('yan x, z=' + Z); for (let y = 1; y < 1.6; y += .06) O.push(y.toFixed(2) + ': ' + Z.map(z => { const h = hit(V(-3, y, z), V(1, 0, 0)); return f(h && h.x); }).join(' ')); window.olcu = O.join('\n'); }
+  if (q.get('don')) [0, Math.PI, -Math.PI / 2, Math.PI / 2].forEach((d, i) => { car.rotation.y = d; g.drawImage(rig.shot(car, 'yan', W, H, 270, .8), (i % 2) * W, (i >> 1) * H); }); else ['yan', 0, 1, 2].forEach((d, i) => g.drawImage(rig.shot(car, d, W, H, d === 'yan' ? 270 : 210, .8), (i % 2) * W, (i >> 1) * H));
+  await new Promise(r => c.toBlob(r)).then(b => fetch('cikti/' + (q.get('o') || 'cam') + '.png', { method: 'POST', body: b })); document.title = 'hazir'; } catch (e) { window.malzeme = String(e.stack || e); document.title = 'hata'; }
+</script></html>

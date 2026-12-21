@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>incele</title><style>body{background:#667;margin:0}canvas{display:block}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+// İndirilen modelleri olduğu gibi gösterir: önden çapraz, yandan (ızgaralı) ve malzeme haritası
+import * as THREE from 'three';
+import { makeRig } from './araba.js?9';
+import { openGlb } from './modeller.js?1';
+const L = (new URLSearchParams(location.search).get('l') || 'g63,amggt').split(','), W = 520, H = 250, rig = makeRig(), info = {};
+const sheets = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = W * 3; c.height = H * 7; document.body.append(c); return c; });
+try { for (let i = 0; i < L.length; i++) {
+  document.title = L[i]; const { root, size } = await openGlb('./indir/' + L[i] + '.glb'); const g = sheets[i / 7 | 0].getContext('2d'), y = (i % 7) * H, px = 108;
+  root.userData = { size, front: 1 }; g.fillStyle = '#9aa0aa'; g.fillRect(0, y, W * 3, H);
+  g.drawImage(rig.shot(root, 0, W, H, px * .85, .6), 0, y); g.drawImage(rig.shot(root, 'yan', W, H, px, .8), W, y);
+  g.strokeStyle = 'rgba(255,255,0,.6)'; g.fillStyle = '#ff0'; g.font = '11px Arial'; for (let z = -2; z <= 2; z += .5) { g.beginPath(); g.moveTo(W * 1.5 + z * px, y); g.lineTo(W * 1.5 + z * px, y + H); g.stroke(); g.fillText(z, W * 1.5 + z * px + 2, y + 10); }
+  const mats = {}, box = new THREE.Box3(); root.traverse(o => { if (!o.isMesh) return; const n = o.material.name; mats[n] = mats[n] || { c: 0, b: new THREE.Box3() }; mats[n].c += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; mats[n].b.union(box.setFromObject(o)); });
+  const names = Object.keys(mats).sort((a, b) => mats[b].c - mats[a].c), keep = new Map(); root.traverse(o => { if (o.isMesh) { keep.set(o, o.material); const k = names.indexOf(o.material.name); o.material = new THREE.MeshBasicMaterial({ color: k < 14 ? new THREE.Color().setHSL((k * .381) % 1, .9, k % 2 ? .35 : .6) : '#888', toneMapped: false, side: 2 }); } });
+  g.drawImage(rig.shot(root, 0, W, H, px * .85, .6), W * 2, y); g.font = 'bold 11px Arial'; names.slice(0, 14).forEach((n, k) => { g.fillStyle = '#' + new THREE.Color().setHSL((k * .381) % 1, .9, k % 2 ? .35 : .6).getHexString(); g.fillRect(W * 2, y + 12 + k * 16, 10, 10); g.fillStyle = '#000'; g.fillText(n.slice(0, 26), W * 2 + 13, y + 21 + k * 16); });
+  g.fillStyle = '#fff'; g.font = 'bold 18px Arial'; g.fillText(L[i], 6, y + 20); info[L[i]] = { size: size.toArray().map(v => +v.toFixed(2)), mats: names.map(n => n + ' ' + mats[n].c + ' ' + [...mats[n].b.min.toArray(), ...mats[n].b.max.toArray()].map(v => v.toFixed(2)).join()) };
+  root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+} for (let i = 0; i < 1; i++) await new Promise(r => sheets[i].toBlob(r)).then(b => fetch('cikti/incele2-' + i + '.png', { method: 'POST', body: b })); window.bilgi = info; document.title = 'hazir'; } catch (e) { window.bilgi = String(e.stack || e); document.title = 'hata'; }
+</script></html>

@@ -1,0 +1,186 @@
+'use strict';
+// Drift: sanayinin boş otoparkında kuşbakışı gerçek sürüş. Direksiyon, gaz, fren, el freni.
+// Arabanın arkası gerçekten kayar; ne kadar yan ve hızlı gidersen o kadar puan. Varillere yakın geçiş bonus verir.
+const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2 };
+const DRF_VARIL = [[26, 35], [50, 18], [50, 52], [78, 35], [96, 14], [96, 56], [12, 12], [12, 58]];
+const DRF_KONI = [[38, 26], [38, 44], [64, 26], [64, 44], [50, 35], [87, 24], [87, 46], [20, 24], [20, 46], [70, 10], [70, 60], [32, 8], [32, 62]];
+let drf = null;
+
+function driftBaslat(idx, r, car) {
+  const m = MODELS[car.m], xs = m.body.map(p => p[0]), ys = m.body.map(p => p[1]), top = Math.max(...ys), cati = m.body.filter(p => p[1] > top * .9).map(p => p[0]);
+  const perf = carPerf(car), k = tutus(car), K = 2.1;
+  const el = document.createElement('div'); el.id = 'drf';
+  el.innerHTML = `<canvas></canvas><button class="drf-cik" aria-label="Yarışı bırak">✕</button>
+    <div class="drf-sol"><button data-k="sol" aria-label="Sola">◀</button><button data-k="sag" aria-label="Sağa">▶</button></div>
+    <div class="drf-sag"><button data-k="el" class="drf-el">EL<br>FRENİ</button><button data-k="fren">FREN</button><button data-k="gaz" class="drf-gaz">GAZ</button></div>`;
+  document.body.appendChild(el);
+  const iz = document.createElement('canvas'); iz.width = DRF.W * 8; iz.height = DRF.H * 8;
+  drf = {
+    idx, r, car, el, cv: el.querySelector('canvas'), iz, izg: iz.getContext('2d'), k,
+    sek: { x0: Math.min(...xs) * K, x1: Math.max(...xs) * K, hw: m.W * .72, tek: m.wheels.map(w => w * K), ca: Math.min(...cati) * K, cb: Math.max(...cati) * K },
+    P: Math.min(14, 8 + perf * .02), vmax: Math.min(36, 22 + perf * .045), G: 14, GK: 1.25, YK: 2.2,
+    x: 10, y: 35, th: 0, vx: 0, vy: 0, om: 0, st: 0, kay: false, fren: false,
+    tus: {}, faz: 'hazir', t: 0, kalan: DRF.SURE, puan: 0, seri: 0, seriT: 0, bos: 0, carpan: 1, klip: 0, enIyi: 0, seriSay: 0,
+    varil: DRF_VARIL.map(([x, y]) => ({ x, y, bek: 0 })), koni: DRF_KONI.map(([x, y]) => ({ x, y, vx: 0, vy: 0, a: 0, dev: false })),
+    duman: [], yazi: [], sars: 0, son: performance.now(), ses: null, aci: 0, hiz: 0,
+  };
+  const bas = (kod, v) => { drf.tus[kod] = v; };
+  el.querySelectorAll('[data-k]').forEach(b => { const kk = b.dataset.k; ['pointerdown', 'pointerenter'].forEach(e => b.addEventListener(e, ev => { if (e === 'pointerdown' || ev.buttons) { bas(kk, true); b.classList.add('on'); ev.preventDefault(); } })); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => { bas(kk, false); b.classList.remove('on'); })); });
+  el.querySelector('.drf-cik').addEventListener('click', () => { if (drf && drf.faz !== 'bitti') { drf.faz = 'bitti'; drf.t = 0; drf.birak = true; } });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  if (typeof closePanel === 'function') closePanel();
+  requestAnimationFrame(driftKare);
+}
+const DRF_TUS = { ArrowLeft: 'sol', KeyA: 'sol', ArrowRight: 'sag', KeyD: 'sag', ArrowUp: 'gaz', KeyW: 'gaz', ArrowDown: 'fren', KeyS: 'fren', Space: 'el' };
+['keydown', 'keyup'].forEach(tip => addEventListener(tip, e => { if (!drf) return; const k = DRF_TUS[e.code]; if (k) { drf.tus[k] = tip === 'keydown'; e.preventDefault(); } e.stopImmediatePropagation(); }, true));
+
+function driftSes(kayma) { // lastik cızırtısı: filtreli gürültü
+  if (typeof quiet === 'function' && quiet()) { if (drf.ses) { drf.ses.g.gain.value = 0; } return; }
+  if (!drf.ses) { const n = ac.sampleRate, buf = ac.createBuffer(1, n, n), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 4; g.gain.value = 0; s.connect(f).connect(g).connect(ac.destination); s.start(); drf.ses = { s, f, g }; }
+  drf.ses.g.gain.setTargetAtTime(Math.min(.07, kayma * .012), ac.currentTime, .05); drf.ses.f.frequency.setTargetAtTime(1200 + kayma * 60, ac.currentTime, .1);
+}
+function driftYazi(t, c, buyuk) { drf.yazi.push({ t, c, y: 0, life: 1.4, buyuk }); }
+function driftSeriKir(neden) { const d = drf; if (d.seri > 0 || d.kay) { if (d.seri > 30) driftYazi(neden + ' Seri gitti', '#ff8a7a'); d.seri = 0; d.seriT = 0; d.carpan = 1; d.klip = 0; } d.sars = .35; if (typeof sfx === 'function') sfx('no'); }
+function driftBanka() { const d = drf; if (d.seri > 0) { const p = Math.round(d.seri); d.puan += p; d.enIyi = Math.max(d.enIyi, p); d.seriSay++; if (p >= 150) { driftYazi('+' + p, '#6fdc7a', p > 600); if (typeof sfx === 'function') sfx(p > 600 ? 'perfect' : 'coin'); } } d.seri = 0; d.seriT = 0; d.carpan = 1; d.klip = 0; }
+
+function driftAdim(dt) {
+  const d = drf, T = d.tus, hedef = (T.sag ? 1 : 0) - (T.sol ? 1 : 0);
+  d.st += (hedef - d.st) * Math.min(1, dt * 7);
+  const fx = Math.cos(d.th), fy = Math.sin(d.th), rx = -fy, ry = fx;
+  let vf = d.vx * fx + d.vy * fy, vl = d.vx * rx + d.vy * ry; const hiz = Math.hypot(d.vx, d.vy);
+  // motor, fren, sürtünme
+  d.fren = false;
+  if (T.gaz) vf += d.P * Math.max(0, 1 - (Math.max(0, vf) / d.vmax) ** 2) * (d.kay ? .85 : 1) * dt;
+  if (T.fren) { if (vf > .6) { vf -= 15 * dt; d.fren = true; } else vf = Math.max(-7, vf - 5 * dt); }
+  vf -= vf * .22 * dt + Math.sign(vf) * Math.min(Math.abs(vf), .5 * dt);
+  if (T.el) { vf -= Math.sign(vf) * Math.min(Math.abs(vf), 4.5 * dt); d.fren = true; }
+  // yan tutuş: kayarken düşük, gazı bırakınca toparlar
+  const kopma = 2.5 + 1.3 * d.k;
+  if (T.el && hiz > 4) d.kay = true; else if (Math.abs(vl) > kopma) d.kay = true; else if (d.kay && Math.abs(vl) < .9) d.kay = false;
+  const tutus2 = d.kay ? (T.el ? .7 : T.gaz ? d.GK + .5 * d.k : 2.8 + d.k) : d.G;
+  const once = Math.hypot(vf, vl); vl -= vl * Math.min(1, tutus2 * dt);
+  if (!d.kay && once > .1) { const sonra = Math.hypot(vf, vl), kat = (sonra + (once - sonra) * .8) / (sonra || 1); vf *= kat; vl *= kat; } // tutunurken dönüş hız yemez
+  d.vx = fx * vf + rx * vl; d.vy = fy * vf + ry * vl;
+  // dönüş: direksiyon + kayarken burnun gidiş yönüne dönme isteği
+  const kaySig = Math.atan2(vl, Math.abs(vf) + .5), yawMax = (2.5 + .35 * d.k) / (1 + Math.max(0, hiz - 11) * .035);
+  const yawH = d.st * (d.kay ? 1.3 : 1) * yawMax * Math.max(-1, Math.min(1, vf / 5));
+  d.om += (yawH - d.om) * Math.min(1, dt * (d.kay ? 4.5 : 10));
+  if (d.kay) d.om += kaySig * d.YK * dt;
+  d.th += d.om * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+  d.aci = Math.abs(Math.atan2(vl, vf)); d.hiz = hiz;
+  // duvar (lastik bariyer)
+  const B = DRF.KENAR + 1; let carpti = false;
+  if (d.x < B) { d.x = B; carpti = d.vx < -1.5; d.vx = Math.abs(d.vx) * .35; } if (d.x > DRF.W - B) { d.x = DRF.W - B; carpti = carpti || d.vx > 1.5; d.vx = -Math.abs(d.vx) * .35; }
+  if (d.y < B) { d.y = B; carpti = carpti || d.vy < -1.5; d.vy = Math.abs(d.vy) * .35; } if (d.y > DRF.H - B) { d.y = DRF.H - B; carpti = carpti || d.vy > 1.5; d.vy = -Math.abs(d.vy) * .35; }
+  // variller: çarparsa seri gider, yakından kayarak geçerse bonus
+  d.varil.forEach(v => { const dx = d.x - v.x, dy = d.y - v.y, L = Math.hypot(dx, dy); v.bek -= dt;
+    if (L < 1.55) { const nx = dx / (L || 1), ny = dy / (L || 1), vn = d.vx * nx + d.vy * ny; d.x = v.x + nx * 1.55; d.y = v.y + ny * 1.55; if (vn < -1.5) { carpti = true; d.vx *= .7; d.vy *= .7; } if (vn < 0) { d.vx -= 1.4 * vn * nx; d.vy -= 1.4 * vn * ny; } v.bek = 2; }
+    else if (L < 4.6 && v.bek <= 0 && d.kay && hiz > 6 && d.aci > .25) { v.bek = 2.5; d.klip = Math.min(2, d.klip + 1); const b = 120 * d.carpan; d.seri += b; driftYazi('YAKIN GEÇİŞ +' + Math.round(b), '#ffd24a'); if (typeof sfx === 'function') sfx('coin'); } });
+  if (carpti) driftSeriKir('Çarptın!');
+  // koniler devrilir, ceza yok
+  d.koni.forEach(c => { if (!c.dev) { if (Math.hypot(d.x - c.x, d.y - c.y) < 1.4 && hiz > 1) { c.dev = true; c.vx = d.vx * .7 + (Math.random() - .5) * 3; c.vy = d.vy * .7 + (Math.random() - .5) * 3; c.va = (Math.random() - .5) * 14; } } else { c.x += c.vx * dt; c.y += c.vy * dt; c.a += (c.va || 0) * dt; const s = Math.max(0, 1 - 3 * dt); c.vx *= s; c.vy *= s; c.va *= s; } });
+  // puan
+  const kayiyor = d.kay && hiz > 5 && d.aci > .2 && d.aci < 2;
+  if (d.aci > 2.2 && hiz > 4) { driftSeriKir('Spin attın!'); d.kay = false; }
+  else if (kayiyor) { d.bos = 0; d.seriT += dt; d.carpan = Math.min(6, Math.min(4, 1 + Math.floor(d.seriT / 3)) + d.klip); d.seri += hiz * (.4 + Math.sin(Math.min(d.aci, 1.05))) * 6 * (.6 + .5 * d.k) * d.carpan * dt; }
+  else if (d.seri > 0 && (d.bos += dt) > .9) driftBanka();
+  // lastik izi ve duman
+  if (d.kay && hiz > 3) { const g = d.izg, s = d.sek; g.strokeStyle = 'rgba(12,12,16,.16)'; g.lineWidth = 2.2; g.lineCap = 'round';
+    [-1, 1].forEach(yan => { const wx = d.x + fx * s.tek[0] + rx * yan * s.hw * .85, wy = d.y + fy * s.tek[0] + ry * yan * s.hw * .85, key = 'p' + yan, p = d[key]; if (p && Math.hypot(wx - p[0], wy - p[1]) < 3) { g.beginPath(); g.moveTo(p[0] * 8, p[1] * 8); g.lineTo(wx * 8, wy * 8); g.stroke(); } d[key] = [wx, wy];
+      if (Math.random() < dt * 28) d.duman.push({ x: wx, y: wy, vx: d.vx * .15 + (Math.random() - .5) * 2, vy: d.vy * .15 + (Math.random() - .5) * 2, r: .5 + Math.random() * .5, life: 1 }); });
+  } else { d.p1 = d['p-1'] = null; }
+}
+
+function driftKare(now) {
+  const d = drf; if (!d) return; const dt = Math.max(0, Math.min(.05, (now - d.son) / 1000)); d.son = now; d.t += dt;
+  if (d.faz === 'hazir' && d.t >= 3.2) { d.faz = 'surus'; d.t = 0; if (typeof sfx === 'function') sfx('start'); }
+  else if (d.faz === 'surus') { for (let i = 0; i < 4; i++) driftAdim(dt / 4); if ((d.kalan -= dt) <= 0) { d.kalan = 0; driftBanka(); d.faz = 'bitti'; d.t = 0; if (typeof sfx === 'function') sfx('level'); } }
+  else if (d.faz === 'bitti' && d.t > (d.birak ? .1 : 2)) { driftBitir(); return; }
+  d.duman.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 2.2; p.life -= dt * .9; }); d.duman = d.duman.filter(p => p.life > 0);
+  d.yazi.forEach(y => { y.life -= dt; y.y -= dt * 34; }); d.yazi = d.yazi.filter(y => y.life > 0); d.sars = Math.max(0, d.sars - dt);
+  if (typeof engineSound === 'function') engineSound(d.faz === 'bitti' ? 0 : .22 + .75 * Math.min(1, ((d.hiz % 9) / 9) * .5 + d.hiz / d.vmax * .6) + (d.tus.gaz ? .08 : 0));
+  if (typeof ac !== 'undefined' && ac) try { driftSes(d.faz === 'surus' && d.kay ? d.hiz * Math.min(1, d.aci) : 0); } catch (e) { /* ses yoksa sessiz */ }
+  driftCiz(now); requestAnimationFrame(driftKare);
+}
+
+function driftArabaCiz(g, look, sek, st, fren, gece) { // kuşbakışı, burun +x
+  const { x0, x1, hw, tek, ca, cb } = sek, c = look.c || '#c0392b', L = x1 - x0;
+  g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.roundRect(x0 + .12, -hw + .14, L, hw * 2, .45); g.fill();
+  g.fillStyle = '#15161b'; tek.forEach((wx, i) => [-1, 1].forEach(yan => { g.save(); g.translate(wx, yan * (hw - .08)); if (i) g.rotate(st * .5); g.beginPath(); g.roundRect(-.36, -.14, .72, .28, .08); g.fill(); g.restore(); }));
+  const gr = g.createLinearGradient(0, -hw, 0, hw); gr.addColorStop(0, shade(c, .78)); gr.addColorStop(.25, c); gr.addColorStop(.75, c); gr.addColorStop(1, shade(c, .7));
+  g.fillStyle = gr; g.strokeStyle = shade(c, .45); g.lineWidth = .07; g.beginPath(); g.roundRect(x0, -hw + .06, L, hw * 2 - .12, [.32, .5, .5, .32]); g.fill(); g.stroke();
+  g.fillStyle = shade(c, 1.12); g.beginPath(); g.roundRect(cb + .15, -hw * .62, x1 - cb - .45, hw * 1.24, .18); g.fill(); // kaput parlaması
+  const on = cb + .38, arka = ca - .3;
+  g.fillStyle = '#1b2433'; g.beginPath(); g.moveTo(on, -hw * .78); g.lineTo(cb - .05, -hw * .66); g.lineTo(cb - .05, hw * .66); g.lineTo(on, hw * .78); g.closePath(); g.fill(); // ön cam
+  g.beginPath(); g.moveTo(arka, -hw * .74); g.lineTo(ca + .05, -hw * .64); g.lineTo(ca + .05, hw * .64); g.lineTo(arka, hw * .74); g.closePath(); g.fill(); // arka cam
+  g.fillRect(ca, -hw * .8, cb - ca, hw * .13); g.fillRect(ca, hw * .67, cb - ca, hw * .13); // yan camlar
+  g.fillStyle = shade(c, .9); g.beginPath(); g.roundRect(ca + .02, -hw * .66, cb - ca - .04, hw * 1.32, .12); g.fill(); // tavan
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(ca + .15, -hw * .55, (cb - ca) * .5, hw * .3, .08); g.fill();
+  g.fillStyle = shade(c, .6); [-1, 1].forEach(yan => { g.beginPath(); g.roundRect(on - .12, yan * (hw + .02) - .07, .22, .14, .04); g.fill(); }); // aynalar
+  g.fillStyle = '#fff6c8'; [-1, 1].forEach(yan => { g.beginPath(); g.roundRect(x1 - .16, yan * hw * .62 - .2, .14, .4, .05); g.fill(); });
+  g.fillStyle = fren ? '#ff3a2a' : '#a01c14'; [-1, 1].forEach(yan => { g.beginPath(); g.roundRect(x0 + .02, yan * hw * .6 - .22, .12, .44, .04); g.fill(); });
+  if (fren) { g.fillStyle = 'rgba(255,60,40,.3)'; [-1, 1].forEach(yan => { g.beginPath(); g.arc(x0, yan * hw * .6, .7, 0, 7); g.fill(); }); }
+}
+
+function driftCiz(now) {
+  const d = drf, cv = d.cv, dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'), s = Math.max(w / 58, h / 36), W = DRF.W, H = DRF.H;
+  let cx = d.x + d.vx * .35, cy = d.y + d.vy * .35; const yx = w / s / 2, yy = h / s / 2;
+  cx = Math.max(Math.min(yx - 4, W / 2), Math.min(Math.max(W - yx + 4, W / 2), cx)); cy = Math.max(Math.min(yy - 4, H / 2), Math.min(Math.max(H - yy + 4, H / 2), cy));
+  d.kx = d.kx === undefined ? cx : d.kx + (cx - d.kx) * .12; d.ky = d.ky === undefined ? cy : d.ky + (cy - d.ky) * .12;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#12151f'; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(w / 2 + (d.sars ? (Math.random() - .5) * d.sars * 22 : 0), h / 2 + (d.sars ? (Math.random() - .5) * d.sars * 22 : 0)); g.scale(s, s); g.translate(-d.kx, -d.ky);
+  // çevre: çimen ve tel örgü dışı
+  g.fillStyle = '#1f3a2a'; g.fillRect(-30, -30, W + 60, H + 60);
+  // asfalt
+  if (!d.asf) { const a = document.createElement('canvas'); a.width = 220; a.height = 140; const q = a.getContext('2d'); q.fillStyle = '#3b3f4a'; q.fillRect(0, 0, 220, 140); for (let i = 0; i < 2600; i++) { q.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * .07})`; q.fillRect(Math.random() * 220, Math.random() * 140, 1.4, 1.4); } for (let i = 0; i < 9; i++) { q.fillStyle = 'rgba(15,15,20,.16)'; q.beginPath(); q.ellipse(Math.random() * 220, Math.random() * 140, 4 + Math.random() * 9, 3 + Math.random() * 5, Math.random() * 3, 0, 7); q.fill(); } d.asf = a; }
+  g.imageSmoothingEnabled = true; g.drawImage(d.asf, 0, 0, W, H);
+  // park çizgileri ve oklar
+  g.strokeStyle = 'rgba(240,240,230,.5)'; g.lineWidth = .14; g.beginPath();
+  for (let x = 8; x <= W - 8; x += 2.7) { g.moveTo(x, DRF.KENAR + .3); g.lineTo(x, DRF.KENAR + 5.2); g.moveTo(x, H - DRF.KENAR - .3); g.lineTo(x, H - DRF.KENAR - 5.2); } g.stroke();
+  g.strokeStyle = 'rgba(255,204,60,.55)'; g.lineWidth = .2; g.setLineDash([2.4, 1.8]); g.beginPath(); g.ellipse(W / 2, H / 2, 31, 19, 0, 0, 7); g.stroke(); g.setLineDash([]);
+  d.varil.forEach(v => { g.strokeStyle = v.bek > 0 ? 'rgba(255,210,74,.75)' : 'rgba(111,220,122,.35)'; g.lineWidth = .16; g.setLineDash([.9, .7]); g.beginPath(); g.arc(v.x, v.y, 4.6, 0, 7); g.stroke(); g.setLineDash([]); });
+  g.drawImage(d.iz, 0, 0, W, H); // lastik izleri
+  // lastik bariyer
+  const K = DRF.KENAR; g.fillStyle = '#17181d'; for (let x = K / 2; x < W; x += 1.5) { [K / 2, H - K / 2].forEach(y => { g.beginPath(); g.arc(x, y, .72, 0, 7); g.fill(); }); } for (let y = K / 2; y < H; y += 1.5) { [K / 2, W - K / 2].forEach(x => { g.beginPath(); g.arc(x, y, .72, 0, 7); g.fill(); }); }
+  g.fillStyle = '#3a3c44'; for (let x = K / 2; x < W; x += 1.5) { [K / 2, H - K / 2].forEach(y => { g.beginPath(); g.arc(x, y, .3, 0, 7); g.fill(); }); } for (let y = K / 2; y < H; y += 1.5) { [K / 2, W - K / 2].forEach(x => { g.beginPath(); g.arc(x, y, .3, 0, 7); g.fill(); }); }
+  // koniler
+  d.koni.forEach(c => { g.save(); g.translate(c.x, c.y); g.rotate(c.a); if (c.dev) { g.fillStyle = '#f2711c'; g.beginPath(); g.moveTo(-.55, -.3); g.lineTo(.6, -.08); g.lineTo(.6, .08); g.lineTo(-.55, .3); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(-.05, -.2, .22, .4); } else { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-.32, -.26, .78, .64); g.fillStyle = '#d95f0e'; g.fillRect(-.38, -.38, .76, .76); g.fillStyle = '#ff8a2a'; g.beginPath(); g.arc(0, 0, .3, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, .19, 0, 7); g.fill(); g.fillStyle = '#ff8a2a'; g.beginPath(); g.arc(0, 0, .1, 0, 7); g.fill(); } g.restore(); });
+  // variller
+  d.varil.forEach(v => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(v.x + .18, v.y + .2, .78, 0, 7); g.fill(); g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(v.x, v.y, .75, 0, 7); g.fill(); g.strokeStyle = '#7d1f15'; g.lineWidth = .1; g.stroke(); g.fillStyle = '#e8e2d2'; g.beginPath(); g.arc(v.x, v.y, .52, 0, 7); g.fill(); g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(v.x, v.y, .36, 0, 7); g.fill(); g.fillStyle = '#2a2d34'; g.beginPath(); g.arc(v.x + .3, v.y - .3, .1, 0, 7); g.fill(); });
+  // far ışığı
+  g.save(); g.translate(d.x, d.y); g.rotate(d.th); const fl = g.createRadialGradient(d.sek.x1, 0, 0, d.sek.x1, 0, 13); fl.addColorStop(0, 'rgba(255,244,190,.28)'); fl.addColorStop(1, 'rgba(255,244,190,0)'); g.fillStyle = fl; g.beginPath(); g.moveTo(d.sek.x1, 0); g.arc(d.sek.x1, 0, 13, -.42, .42); g.closePath(); g.fill();
+  driftArabaCiz(g, d.car, d.sek, d.st, d.fren); g.restore();
+  // duman
+  d.duman.forEach(p => { g.fillStyle = `rgba(225,228,235,${p.life * .3})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); });
+  // direk ışıkları (gece havası)
+  [[W * .25, H * .5], [W * .75, H * .5], [W * .5, 6], [W * .5, H - 6]].forEach(([x, y]) => { const q = g.createRadialGradient(x, y, 0, x, y, 20); q.addColorStop(0, 'rgba(255,214,140,.2)'); q.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = q; g.fillRect(x - 20, y - 20, 40, 40); });
+  g.restore();
+  const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75); vg.addColorStop(0, 'rgba(6,8,20,0)'); vg.addColorStop(1, 'rgba(6,8,20,.6)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+
+  /* ---- gösterge ---- */
+  const yaz = (t, x, y, px, c, hiza = 'left', kalin = 900) => { g.font = `${kalin} ${px}px "Segoe UI", Arial`; g.textAlign = hiza; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, px / 6); g.strokeStyle = '#0b0e1b'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+  const kutu = (x, y, bw, bh) => { g.fillStyle = 'rgba(11,14,27,.78)'; g.beginPath(); g.roundRect(x, y, bw, bh, 12); g.fill(); };
+  const kucuk = w < 620, gp = Math.round(d.puan), hedef = d.r.puan;
+  kutu(12, 12, kucuk ? 170 : 220, 62); yaz('PUAN', 24, 32, 11, '#9aa3c2', 'left', 800); yaz(fmt(gp), 24, 62, 28, gp >= hedef ? '#6fdc7a' : '#fff');
+  yaz(`${d.r.name.split(' ').pop()}: ${fmt(hedef)}`, (kucuk ? 170 : 220), 32, 11, '#ff9a8a', 'right', 800);
+  g.fillStyle = '#39405e'; g.fillRect(24, 68, (kucuk ? 146 : 196), 3); g.fillStyle = gp >= hedef ? '#6fdc7a' : '#ffc629'; g.fillRect(24, 68, (kucuk ? 146 : 196) * Math.min(1, gp / hedef), 3);
+  const sn = Math.ceil(d.kalan); kutu(w / 2 - 56, 12, 112, 46); yaz('0:' + String(sn).padStart(2, '0'), w / 2, 46, 28, sn <= 10 ? '#ff8a7a' : '#fff', 'center');
+  if (d.seri > 0 && d.faz === 'surus') { const y = h * .2 + 40; yaz(fmt(Math.round(d.seri)), w / 2, y, 34, '#ffd24a', 'center'); yaz('x' + d.carpan, w / 2 + 90, y - 4, 22, '#fff', 'left'); if (d.bos > 0) { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(w / 2 - 50, y + 8, 100 * (1 - d.bos / .9), 3); }
+    const derece = Math.round(d.aci * 57.3); yaz(derece + '°', w / 2 - 90, y - 4, 20, derece > 35 ? '#6fdc7a' : '#cfd6ee', 'right'); }
+  d.yazi.forEach((y, i) => { g.globalAlpha = Math.min(1, y.life * 2); yaz(y.t, w / 2, h * .36 + y.y + i * 4, y.buyuk ? 36 : 22, y.c, 'center'); g.globalAlpha = 1; });
+  yaz(Math.round(d.hiz * 3.6) + ' km/s', w - 16, 36, 18, '#fff', 'right', 800);
+  if (d.faz === 'hazir') { const n = 3 - Math.floor(d.t); g.fillStyle = 'rgba(6,8,20,.45)'; g.fillRect(0, 0, w, h); yaz(n > 0 ? String(n) : 'BAS!', w / 2, h * .45, 96, '#ffc629', 'center');
+    yaz(kucuk ? 'Yan yan git, puan topla. Varillere yakın geç.' : 'Yön tuşları: direksiyon, gaz, fren.  Boşluk: el freni.  Yan yan git, varillere yakın geç.', w / 2, h * .45 + 50, kucuk ? 14 : 17, '#fff', 'center', 700); }
+  if (d.faz === 'bitti' && !d.birak) { g.fillStyle = 'rgba(6,8,20,.5)'; g.fillRect(0, 0, w, h); yaz('SÜRE BİTTİ', w / 2, h * .42, 56, '#ffc629', 'center'); yaz(fmt(gp) + ' puan', w / 2, h * .42 + 54, 34, gp >= hedef ? '#6fdc7a' : '#fff', 'center'); }
+}
+
+function driftBitir() {
+  const d = drf; if (!d) return; drf = null;
+  if (typeof engineSound === 'function') engineSound(0); if (d.ses) try { d.ses.s.stop(); } catch (e) { /* zaten durmuş */ }
+  d.el.remove();
+  dg = { tur: 'drift', idx: d.idx, r: d.r, car: d.car, puan: Math.round(d.puan), sonuc: [`${d.seriSay} seri, en iyisi ${fmt(d.enIyi)}`] };
+  turBitti();
+}

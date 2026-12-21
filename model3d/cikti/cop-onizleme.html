@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Çöp kovası önizleme</title>
+<style>body{margin:0;background:#1d2440}canvas{display:block}</style></head>
+<body><canvas id="c" width="760" height="300"></canvas>
+<script>
+// Gri pedallı çöp kovası: (x,y) = alt orta, ac = kapak açıklığı 0..1
+function copKovasi(g, x, y, ac) {
+  const W = 66, H = 78, ust = W / 2, alt = W / 2 - 7, kh = 12;
+  g.save();
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, y + 2, W * .58, 8, 0, 0, 6.29); g.fill();
+  // gövde
+  const gr = g.createLinearGradient(x - ust, 0, x + ust, 0);
+  gr.addColorStop(0, '#7d848f'); gr.addColorStop(.28, '#b9bfc8'); gr.addColorStop(.55, '#9aa1ab'); gr.addColorStop(1, '#5d636d');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x - ust, y - H); g.lineTo(x + ust, y - H); g.lineTo(x + alt, y); g.lineTo(x - alt, y); g.closePath(); g.fill();
+  g.strokeStyle = '#14182e'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+  // dikey oluklar
+  g.lineWidth = 2;
+  for (let i = -2; i <= 2; i++) { const t = i / 2.6; g.strokeStyle = 'rgba(40,44,54,.45)'; g.beginPath(); g.moveTo(x + t * (ust - 8), y - H + 10); g.lineTo(x + t * (alt - 6), y - 8); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(x + t * (ust - 8) + 2.5, y - H + 10); g.lineTo(x + t * (alt - 6) + 2.5, y - 8); g.stroke(); }
+  // üst kenar bandı
+  g.fillStyle = '#6b717c'; g.beginPath(); g.roundRect(x - ust - 3, y - H - 2, W + 6, 7, 3); g.fill(); g.strokeStyle = '#14182e'; g.lineWidth = 2.5; g.stroke();
+  // alt bant
+  g.fillStyle = '#545a64'; g.beginPath(); g.roundRect(x - alt - 1, y - 7, (alt + 1) * 2, 7, 2); g.fill(); g.stroke();
+  // pedal
+  g.fillStyle = '#3b4049'; g.beginPath(); g.roundRect(x - 13, y - 5, 26, 7, 3); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x - 10, y - 4, 20, 2);
+  // içerideki kağıt (kapak açıkken görünür)
+  if (ac > .05) { g.fillStyle = '#1b1e25'; g.beginPath(); g.ellipse(x, y - H + 1, ust - 2, 5, 0, 0, 6.29); g.fill();
+    g.fillStyle = '#e8e2d2'; g.beginPath(); g.moveTo(x - 10, y - H + 1); g.lineTo(x - 4, y - H - 6); g.lineTo(x + 3, y - H - 2); g.lineTo(x + 9, y - H - 7); g.lineTo(x + 13, y - H + 1); g.closePath(); g.fill(); g.strokeStyle = '#14182e'; g.lineWidth = 1.5; g.stroke(); }
+  // kapak: arka menteşeden açılır
+  g.translate(x + ust + 2, y - H - 2); g.rotate(ac * 1.05);
+  const kg = g.createLinearGradient(0, -kh, 0, 0); kg.addColorStop(0, '#c4cad2'); kg.addColorStop(1, '#868d98');
+  g.fillStyle = kg; g.beginPath(); g.moveTo(-W - 5, 0); g.quadraticCurveTo(-W - 3, -kh, -W / 2 - 2, -kh); g.quadraticCurveTo(-1, -kh, 1, 0); g.closePath(); g.fill();
+  g.strokeStyle = '#14182e'; g.lineWidth = 2.5; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-W + 6, -kh + 4); g.quadraticCurveTo(-W / 2, -kh - 1, -14, -kh + 4); g.stroke();
+  // kapak tutamağı
+  g.fillStyle = '#4a505a'; g.beginPath(); g.roundRect(-W / 2 - 12, -kh - 5, 20, 6, 3); g.fill(); g.strokeStyle = '#14182e'; g.lineWidth = 2; g.stroke();
+  g.restore();
+}
+const c = document.getElementById('c'), g = c.getContext('2d');
+g.fillStyle = '#c5cce2'; g.font = '700 14px "Segoe UI", Arial'; g.textAlign = 'center';
+// eski hali
+g.fillStyle = '#3a3e48'; g.beginPath(); g.roundRect(70, 150, 80, 60, 8); g.fill(); g.fillStyle = '#c5cce2'; g.font = '900 13px "Segoe UI", Arial'; g.fillText('Çöp', 110, 184);
+g.font = '700 15px "Segoe UI", Arial'; g.fillStyle = '#ffc629'; g.fillText('Şu anki', 110, 270);
+copKovasi(g, 330, 230, 0); g.fillText('Yeni: kapalı', 330, 270);
+copKovasi(g, 540, 230, 1); g.fillText('Balatayı üstüne getirince', 540, 270);
+g.fillText('kapak açılır', 540, 288);
+</script></body></html>

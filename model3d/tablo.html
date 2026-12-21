@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>tablo</title><style>body{background:#667;margin:0}canvas{display:block;max-width:100%}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+import { makeRig, loadCar, paint } from './araba.js?9';
+import { prepCar, paintCar } from './modeller.js?4';
+const G = [['DÜŞÜK SEGMENT', '#6f9a4a', [['murat', 'Tofaş Murat 131', '#f4efe2'], ['r12', 'Renault 12 Toros', '#6cb644'], ['broadway', 'Renault 9 Broadway', '#9aa5b1'], ['vosvos', 'Volkswagen Vosvos', '#2f7fd6']]],
+  ['ORTA SEGMENT', '#3f7fb8', [['clio', 'Renault Clio V6', '#2f7fd6'], ['i20', 'Hyundai i20 N', '#e4432f'], ['leon', 'Seat Leon Cupra', '#ffc629']]],
+  ['LÜKS', '#8a5bb0', [['bmw', 'BMW M4', '#2f7fd6'], ['merco', 'Mercedes-AMG S63', '#2a2d34'], ['audi', 'Audi A6', '#b9c2cc']]],
+  ['S SEGMENT', '#c9772b', [['lambo', 'Lamborghini Veneno', '#f58a1f'], ['bugatti', 'Bugatti Chiron', '#2f7fd6'], ['mclaren', 'McLaren 720S', '#ffc629'], ['f458', 'Ferrari 458 Spider', '#d3241c']]]];
+const rig = makeRig(), CW = 480, W = 480, H = 320, RH = 600, HD = 56, c = document.createElement('canvas'); c.width = CW * 4; c.height = (RH + HD) * 4; const g = c.getContext('2d'); g.fillStyle = '#c4c0b4'; g.fillRect(0, 0, c.width, c.height); document.body.append(c); g.textBaseline = 'middle';
+try { for (let i = 0; i < 4; i++) { const [t, col, L] = G[i], y = i * (RH + HD); g.fillStyle = col; g.fillRect(0, y, c.width, HD); g.fillStyle = '#fff'; g.font = '800 30px "Segoe UI",Arial'; g.textAlign = 'left'; g.fillText(t, 26, y + HD / 2 + 1);
+  for (let j = 0; j < L.length; j++) { const [k, n, color] = L[j], x = j * CW + (4 - L.length) * CW / 2; document.title = k; let car; if (k === 'f458') { car = await loadCar('./ferrari.glb', { front: -1, arch: 1.08, mid: .46, end: .64, belt: .78, low: 1.14, top: 1.14, lift: .02, wide: 1.08, wheel: 1.18, out: -.01, lamp: 1.12 }); paint(car, color); } else { car = await prepCar(k); paintCar(car, color); }
+    g.drawImage(rig.shot(car, 0, W, H, 112, .62), x, y + HD - 8); g.drawImage(rig.shot(car, 2, W, H, 92, .62), x, y + HD + 244); g.fillStyle = '#2c2a26'; g.textAlign = 'center'; g.font = '700 27px "Segoe UI",Arial'; g.fillText(n, x + CW / 2, y + HD + RH - 24); } }
+  await new Promise(r => c.toBlob(r)).then(b => fetch('cikti/tum-arabalar.png', { method: 'POST', body: b })); document.title = 'hazir'; } catch (e) { window.bilgi = String(e.stack || e); document.title = 'hata'; }
+</script></html>

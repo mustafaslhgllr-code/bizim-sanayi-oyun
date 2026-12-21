@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>cek</title><style>body{background:#667}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+// Modelden oyun için katmanlı resimler çeker: d boya, k sabit parçalar, r jant, t şerit maskesi, g gölge. Sütun: yön 0-3 ve yan, satır: rüzgarlıksız / rüzgarlıklı
+import { loadCar, paint, makeRig, wing } from './araba.js?9';
+const OPT = { front: -1, arch: 1.08, mid: .46, end: .64, belt: .78, low: 1.14, top: 1.14, lift: .02, wide: 1.08, wheel: 1.18, out: -.01, lamp: 1.12 };
+const M = .64, Q = 3, UP = .5, W = 450, H = 330, N = W * H, V = [0, 1, 2, 3, 'yan'];
+const sheet = r => { const c = document.createElement('canvas'); c.width = W * 5; c.height = H * r; return c; }, send = (c, n) => new Promise(r => c.toBlob(r, 'image/webp', .94)).then(b => fetch('cikti/' + n + '.webp', { method: 'POST', body: b }).then(() => n + ' ' + b.size + ' ' + b.type));
+try {
+  const rig = makeRig(), car = await loadCar('./ferrari.glb', OPT), S = { d: sheet(2), k: sheet(2), r: sheet(2), t: sheet(2), g: sheet(1) }, px = 45.25 * M * Q;
+  const grab = (dir, body, rim, stripe) => { car.userData.stripe = stripe; paint(car, body, rim); return rig.shot(car, dir, W, H, px, UP, 'araba').getContext('2d').getImageData(0, 0, W, H).data; };
+  const put = (c, d, x, y) => c.getContext('2d').putImageData(new ImageData(d, W, H), x * W, y * H);
+  for (let row = 0; row < 2; row++) { const w = row ? wing(car) : null;
+    V.forEach((dir, i) => {
+      const K = grab(dir, '#000000', '#000000'), B = grab(dir, '#ffffff', '#000000'), R = grab(dir, '#000000', '#ffffff'), T = grab(dir, '#ffffff', '#000000', true), d = new Uint8ClampedArray(N * 4), r = new Uint8ClampedArray(N * 4), t = new Uint8ClampedArray(N * 4);
+      for (let p = 0; p < N * 4; p += 4) { let a = 0, b = 0; for (let k = 0; k < 3; k++) { if (K[p + 3]) { d[p + k] = B[p + k] - K[p + k]; r[p + k] = R[p + k] - K[p + k]; } a += Math.max(0, T[p + k] - K[p + k]); b += d[p + k]; } d[p + 3] = r[p + 3] = 255; t[p + 3] = b > 24 ? Math.min(255, 255 * a / b) : 0; }
+      put(S.k, K, i, row); put(S.d, d, i, row); put(S.r, r, i, row); put(S.t, t, i, row);
+      if (!row && i < 4) { paint(car, '#ffffff'); S.g.getContext('2d').drawImage(rig.shot(car, dir, W, H, px, UP, 'golge'), i * W, 0); }
+    }); }
+  const out = []; for (const k in S) out.push(await send(S[k], 'f458-' + k)); Object.values(S).forEach(c => { c.style.width = '1200px'; document.body.append(c); });
+  // yandan siluet (oyun biriminde), tamir ekranları için
+  const a = S.k.getContext('2d').getImageData(4 * W, 0, W, H).data, prof = []; for (let x = 0; x < W; x += 9) { let y = 0; while (y < H && a[(y * W + x) * 4 + 3] < 128) y++; let z = H - 1; while (z > y && a[(z * W + x) * 4 + 3] < 128) z--; if (y < H - 1) prof.push([(x - W / 2), (H / 2 - y), (H / 2 - z)].map((v, i) => +((v / (45.25 * Q)) + (i ? UP * M : 0)).toFixed(2))); }
+  const P = []; car.children.filter(m => m.userData.w && /Tires/.test(m.userData.k)).forEach(m => { const b = m.geometry.boundingBox; P.push([-(b.min.z + b.max.z) / 2 * M, (b.max.y - b.min.y) / 2 * M, b.max.x * M].map(v => +v.toFixed(3))); });
+  window.bilgi = JSON.stringify({ out, P, prof }); document.title = 'hazir';
+} catch (e) { document.body.append(String(e.stack || e)); document.title = 'hata'; window.bilgi = String(e.stack || e); }
+</script></html>

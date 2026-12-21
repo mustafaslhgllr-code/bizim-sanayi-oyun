@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>El işi önizleme</title>
+<style>
+body { margin: 0; background: #0b0e1b; color: #eef1fa; font: 600 14px "Segoe UI", Arial; padding: 14px; }
+.w { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.p { background: #171d36; border: 3px solid #0b0e1b; border-radius: 14px; overflow: hidden; }
+.hd { background: linear-gradient(#ffd34d, #f2ae1c); color: #1d2440; font-weight: 900; font-size: 18px; padding: 8px 14px; display: flex; justify-content: space-between; }
+.hd small { font-weight: 800; }
+.steps { display: flex; gap: 4px; padding: 10px 12px 4px; } .steps span { flex: 1; text-align: center; font-size: 11.5px; padding: 5px 2px; border-radius: 7px; background: #242c4d; color: #8f99bb; }
+.steps .ok { background: #2f6b3e; color: #c9ffd3; } .steps .now { background: #ffc629; color: #1d2440; font-weight: 900; }
+.q { margin: 6px 12px; padding: 8px 10px; background: #242c4d; border-radius: 9px; font-size: 13px; } .q b { color: #ffc629; }
+canvas { display: block; width: 100%; height: 300px; }
+.tools { display: flex; gap: 6px; padding: 8px 12px; background: #10152a; } .tools div { flex: 1; text-align: center; background: #242c4d; border: 2px solid #38436d; border-radius: 9px; padding: 5px 2px; font-size: 11.5px; }
+.tools .sel { border-color: #ffc629; background: #3a4471; } .tools i { display: block; font-size: 22px; font-style: normal; }
+.ft { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 12px; } .ft .st { color: #ffc629; font-size: 20px; letter-spacing: 2px; } .ft b { color: #6fdc7a; }
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 8px 12px; } .cards div { background: #242c4d; border: 2px solid #38436d; border-radius: 10px; padding: 10px 8px; text-align: center; font-size: 13px; } .cards div i { display: block; font-size: 28px; font-style: normal; margin-bottom: 4px; } .cards .ok { border-color: #6fdc7a; background: #24452f; }
+.obd { margin: 6px 12px; background: #0d1326; border: 3px solid #2c3f8f; border-radius: 10px; padding: 10px; font: 700 15px Consolas, monospace; color: #38e0ff; } .obd span { color: #ffc629; }
+.note { grid-column: 1 / -1; background: #171d36; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; line-height: 1.5; } .note b { color: #ffc629; }
+</style></head><body>
+<div class="w">
+<div class="p"><div class="hd">Yağ değişimi <small>⏱ 0:34 &nbsp; Kombo x3</small></div>
+<div class="steps"><span class="ok">1 Teşhis ✓</span><span class="ok">2 Tapayı sök ✓</span><span class="now">3 Yağı boşalt</span><span>4 Filtre</span><span>5 Yağı doldur</span><span>6 Kontrol</span></div>
+<p class="q"><b>Adım 3:</b> Kabı damlanın altında tut. Taşırırsan yer kirlenir, puan düşer.</p>
+<canvas id="a"></canvas>
+<div class="tools"><div><i>🔧</i>13'lük</div><div><i>🔧</i>17'lik</div><div class="sel"><i>🪣</i>Yağ kabı</div><div><i>⭕</i>Filtre anahtarı</div><div><i>🛢️</i>Huni</div><div><i>🧻</i>Bez</div></div>
+<div class="ft"><span>İşçilik <b>%92</b></span><span class="st">★★★☆</span><span>Bahşiş +35 🪙</span></div></div>
+
+<div class="p"><div class="hd">Arıza tespiti <small>Müşteri: Toros sahibi</small></div>
+<p class="q"><b>“</b>Sabahları marş basmıyor, farlar sönük usta.<b>”</b> &nbsp;Önce derdi bul, yanlış parçayı değiştirirsen para senden çıkar.</p>
+<div class="obd">&gt; Akü voltajı: <span>11,2 V</span> (düşük)<br>&gt; Şarj dinamosu: 14,1 V (normal)<br>&gt; Kaçak akım: <span>0,4 A</span> (yüksek)</div>
+<div class="cards"><div><i>🔋</i>Akü bitmiş</div><div class="ok"><i>💡</i>Bagaj lambası yanık kalmış, aküyü sömürüyor</div><div><i>⚙️</i>Marş motoru arızalı</div></div>
+<canvas id="b" style="height:150px"></canvas>
+<div class="ft"><span>Doğru teşhis: <b>+%25 ücret</b>, ünün artar</span><span class="st">★★★★</span></div></div>
+
+<div class="note"><b>Elle tamir nasıl değişiyor:</b> Her iş artık birkaç adımlı gerçek bir iş: önce <b>teşhis</b>, sonra doğru <b>aleti seç</b>, sonra adım adım yap (sök, boşalt, değiştir, sık, doldur, test et). Yanlış alet veya sırayla iş bozulur. Hızlı ve hatasız gidersen <b>kombo</b> artar, <b>yıldız</b> ve <b>bahşiş</b> gelir. Her işin kendi oyunu olur: lastikte kriko + çapraz bijon + hava basıncı, frende balata + hava alma, akü de önce eksi kutup, boyada zımpara → astar → boya → cila, motor toplamada parçaları doğru sırayla dizme. Usta seviyen arttıkça yeni aletler (havalı tabanca, tork anahtarı, teşhis cihazı) açılır, işler kolaylaşır.</div>
+</div>
+<script>
+function scene(id, fn) { const cv = document.getElementById(id), w = cv.clientWidth, h = cv.clientHeight; cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.scale(2, 2); fn(g, w, h); }
+scene('a', (g, w, h) => {
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#39466b'); bg.addColorStop(1, '#232c48'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  // arabanın altı
+  g.fillStyle = '#2a2f3d'; g.beginPath(); g.roundRect(20, 18, w - 40, 110, 18); g.fill(); g.strokeStyle = '#14182e'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#4a5160'; g.beginPath(); g.roundRect(w * .3, 40, w * .4, 70, 12); g.fill(); g.stroke(); // karter
+  for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(w * .33 + i * w * .07, 48, w * .04, 54); }
+  g.fillStyle = '#d5dae0'; g.beginPath(); g.arc(w * .5, 112, 9, 0, 7); g.fill(); g.stroke();
+  [[60, 40], [w - 60, 40]].forEach(([x, y]) => { g.fillStyle = '#15171c'; g.beginPath(); g.ellipse(x, y + 40, 26, 44, 0, 0, 7); g.fill(); });
+  // akan yağ
+  g.strokeStyle = '#3b2a12'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(w * .5, 120); g.quadraticCurveTo(w * .505, 170, w * .5, 205); g.stroke();
+  g.strokeStyle = '#a0701f'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * .5, 122); g.quadraticCurveTo(w * .505, 170, w * .5, 205); g.stroke();
+  // kap
+  g.fillStyle = '#2f7fd6'; g.beginPath(); g.moveTo(w * .4, 200); g.lineTo(w * .6, 200); g.lineTo(w * .57, 240); g.lineTo(w * .43, 240); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#3b2a12'; g.fillRect(w * .42, 222, w * .16, 16);
+  g.strokeStyle = '#ffc629'; g.setLineDash([6, 5]); g.lineWidth = 2; g.strokeRect(w * .37, 194, w * .26, 52); g.setLineDash([]);
+  // dolum göstergesi
+  const bx = w * .8, by = 150; g.fillStyle = '#14182e'; g.fillRect(bx, by, 26, 120); g.fillStyle = '#a0701f'; g.fillRect(bx + 3, by + 50, 20, 67); g.fillStyle = '#fff'; g.font = '800 12px Arial'; g.fillText('Boşalan', bx - 14, by - 6); g.fillText('%56', bx - 2, by + 45);
+  // el imleci
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(w * .47, 250, 9, 0, 7); g.fill();
+  g.fillStyle = '#5dff72'; g.font = '900 22px Arial'; g.fillText('+10 Temiz!', w * .07, 200);
+});
+scene('b', (g, w, h) => {
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#39466b'); bg.addColorStop(1, '#232c48'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2a2d34'; g.beginPath(); g.roundRect(w * .1, 30, w * .3, 90, 10); g.fill(); g.fillStyle = '#e4432f'; g.fillRect(w * .14, 18, 26, 14); g.fillStyle = '#1d2440'; g.fillRect(w * .32, 18, 26, 14);
+  g.fillStyle = '#ffc629'; g.font = '900 30px Arial'; g.fillText('11,2 V', w * .13, 85);
+  g.fillStyle = '#2c3f8f'; g.beginPath(); g.roundRect(w * .55, 25, w * .34, 100, 12); g.fill(); g.fillStyle = '#0d1326'; g.fillRect(w * .58, 37, w * .28, 50); g.strokeStyle = '#38e0ff'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 20; i++) g.lineTo(w * .59 + i * w * .013, 62 + Math.sin(i * .9) * 14 * (i > 10 ? .3 : 1)); g.stroke();
+  g.fillStyle = '#fff'; g.font = '800 12px Arial'; g.fillText('TEŞHİS CİHAZI', w * .6, 110);
+  g.strokeStyle = '#1d2440'; g.lineWidth = 5; g.beginPath(); g.moveTo(w * .4, 60); g.bezierCurveTo(w * .47, 110, w * .5, 40, w * .55, 80); g.stroke();
+});
+</script></body></html>

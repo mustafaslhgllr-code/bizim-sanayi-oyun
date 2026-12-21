@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>bekle</title><style>body{margin:0}iframe{border:0;width:1400px;height:860px;display:block}</style><iframe id="f" src="../deneme/index.html"></iframe><script>
+// Modifiye ekranını senaryolara göre gezer, her birinin durağan kopyasını model3d/cikti/<ad>.html olarak kaydeder
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+async function kaydet(ad) {
+  const d = f.contentDocument, k = d.documentElement.cloneNode(true), A = [...d.querySelectorAll('canvas')], B = [...k.querySelectorAll('canvas')];
+  A.forEach((c, i) => { const m = d.createElement('img'); for (const a of B[i].attributes) m.setAttribute(a.name, a.value); try { m.src = c.toDataURL('image/webp', .95); } catch (e) {} if (B[i].className === 'st3d') m.style.cssText = 'opacity:1'; B[i].replaceWith(m); });
+  k.querySelectorAll('script').forEach(s => s.remove()); k.querySelector('head').insertAdjacentHTML('afterbegin', '<base href="/deneme/">');
+  k.querySelector('head').insertAdjacentHTML('beforeend', '<style>.mstage img{position:absolute;inset:0;width:100%;height:100%}.mo img{width:100%;height:92px;border-radius:6px}.mo img[data-jant]{width:84px;height:84px}.hpup{animation:none!important;opacity:0}</style>');
+  await fetch('../model3d/cikti/' + ad + '.html', { method: 'POST', body: '<!DOCTYPE html>' + k.outerHTML });
+}
+async function gez(L) { const w = f.contentWindow; for (const [ad, kod] of L) { w.eval(kod); for (let i = 0; i < 80; i++) { await bekle(60); w.eval('if (ST) for (let i = 0; i < 12; i++) ST._.tik()'); if (w.eval('!!(ST && ST.cizildi())')) break; } await bekle(100); await kaydet(ad); } return 'tamam'; }
+f.onload = async () => { await bekle(2500); f.contentWindow.eval('resetting = true; closePanel(); pending.length = 0; closePanel(); S.coins = 95541; S.lvl = 20; hud();'); document.title = 'hazir'; };
+const kur = (m, c, o, t) => `closePanel(); draft = null; S.cars = []; { const c = Object.assign(newCar(S.nextId++, '${m}', '${c}'), ${o}); S.cars.push(c); ACT.tune({ id: c.id }); ACT.modtab({ id: '${t}' }); }`;
+async function resim(ad, w, h, kod) { const W = f.contentWindow, c = W.document.createElement('canvas'); c.width = w; c.height = h; W._c = c; W._w = w; W._h = h; W.eval('(() => { const g = _c.getContext("2d"); ' + kod + ' })()'); await fetch('../model3d/cikti/' + ad + '.png', { method: 'POST', body: await new Promise(r => c.toBlob(r)) }); return 'ok'; }
+const SAYFA = KEYS => `g.fillStyle = '#5b6b86'; g.fillRect(0, 0, _w, _h); ${JSON.stringify(KEYS)}.forEach((m, r) => { const C = ['#e4432f','#2f7fd6','#6cb644','#ffc629'][r % 4]; WING_OF[MODELS[m].img].forEach((s, i) => { const L = { m, c: C, jant: (r * 4 + i) % 12 + 1, rim: i, spoiler: s, egz: i % 3 + 1 }; [2, 3, 0].forEach((d, j) => { g.save(); g.translate(75 + i * 400 + j * 132, 78 + r * 150); g.scale(1.05, 1.05); drawCar(g, 0, 0, 0, d, L); g.restore(); }); }); });`;
+</script></html>

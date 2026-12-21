@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Para ve bahşiş göstergeleri</title>
+<style>
+:root { --ink:#1d2440; --cream:#fff6e0; --yellow:#ffc629; --red:#d8402f; --teal:#1b7f76; --line:#d9c9a0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #8fc76c; color: var(--ink); font: 600 15px/1.4 "Trebuchet MS","Segoe UI",sans-serif; padding: 18px 22px; width: 820px; }
+h2 { font-size: 18px; margin: 0 0 12px; } section { margin-bottom: 24px; } .hud { display: flex; gap: 14px; align-items: center; }
+/* gösterge: metal çerçeveli kadran + kilometre sayacı */
+.g { display: flex; align-items: center; height: 46px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.g > svg { width: 54px; height: 54px; flex: none; position: relative; z-index: 1; filter: drop-shadow(0 2px 0 rgba(29,36,64,.35)); }
+.g > span { margin-left: -14px; height: 40px; background: var(--ink); border-radius: 0 8px 8px 0; padding: 6px 9px 6px 20px; display: flex; gap: 2px; align-items: center; color: #fff; }
+.d { width: 17px; height: 28px; border-radius: 3px; background: linear-gradient(#0b0f20, #39425f 46%, #0b0f20 50%, #2d3552 54%, #0b0f20); font: 900 18px/28px "Arial Narrow", Arial; text-align: center; color: #fff; box-shadow: inset 0 0 0 1px #4a5472; }
+.d.y { color: var(--yellow); } .dot { font: 900 18px/28px Arial; color: #c8cfe6; width: 5px; text-align: center; }
+.g.on > span { box-shadow: 0 0 0 3px var(--yellow); }
+.pops { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 20px; align-items: start; }
+.pop { position: relative; background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; padding: 12px 14px 14px; margin-top: 12px; font-size: 14px; }
+.pop::before { content: ""; position: absolute; left: 20px; top: -12px; border: solid transparent; border-width: 0 11px 12px; border-bottom-color: var(--ink); }
+.pop h4 { margin: 0 0 2px; font-size: 17px; } .pop p { margin: 0 0 8px; } .pop h5 { margin: 8px 0 3px; font-size: 13px; color: var(--teal); }
+.pop ul { list-style: none; margin: 0; padding: 0; } .pop li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); } .pop li em { font-style: normal; font-weight: 800; white-space: nowrap; }
+.pop .go { font: inherit; font-weight: 800; width: 100%; margin-top: 11px; padding: 7px; border: 2px solid var(--ink); border-radius: 9px; background: var(--yellow); color: var(--ink); }
+.meter { height: 12px; border-radius: 6px; background: #3b4566; overflow: hidden; margin: 4px 0; } .meter i { display: block; height: 100%; background: var(--yellow); }
+</style></head><body><script>
+const bez = (c, inner) => `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#c3cbd8" stroke="#1d2440" stroke-width="4"/><path d="M18 36A36 36 0 0 1 50 10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="50" r="38" fill="${c}" stroke="#1d2440" stroke-width="3"/>${inner}</svg>`;
+const T = Math.PI * 2, star = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 13 : 29, a = i / 10 * T - T / 4; return `${(50 + Math.cos(a) * r).toFixed(1)},${(51 + Math.sin(a) * r).toFixed(1)}`; }).join(' ');
+const IC = {
+  coin: bez('#7a3d0c', '<circle cx="50" cy="50" r="28" fill="#ffc629" stroke="#8a5a00" stroke-width="3"/><circle cx="50" cy="50" r="20.500" fill="none" stroke="#d9920f" stroke-width="3"/><path d="M44 63V39M37 49L55 42M37 56L55 49M44 63C55 63 61 58 61 50" fill="none" stroke="#8a5a00" stroke-width="4.500" stroke-linecap="round"/><path d="M28 43A23 23 0 0 1 42 28" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3.500" stroke-linecap="round"/>'),
+  star: bez('#2c3f8f', `<polygon points="${star}" fill="#ffe07a" stroke="#1d2440" stroke-width="4" stroke-linejoin="round"/><path d="M50 27L50 51L29 43L43 40Z" fill="#fff" opacity=".6"/>`),
+  bolt: bez('#2a2d34', '<path d="M35 25h30L80 50L65 75H35L20 50Z" fill="#ffc629" stroke="#8a5a00" stroke-width="4" stroke-linejoin="round"/><path d="M37 30h26L68 38H32Z" fill="#fff" opacity=".55"/><circle cx="50" cy="50" r="14" fill="#5a3a00" stroke="#8a5a00" stroke-width="4"/>'),
+  tip: bez('#1b7f76', '<path d="M30 38h40l-5 37H35Z" fill="#dff3ff" fill-opacity=".75" stroke="#1d2440" stroke-width="3.500" stroke-linejoin="round"/><path d="M34.500 55h31l-2.300 17H36.800Z" fill="#ffc629"/><circle cx="44" cy="55" r="6" fill="#ffe07a" stroke="#8a5a00" stroke-width="2"/><circle cx="56" cy="56" r="6" fill="#ffe07a" stroke="#8a5a00" stroke-width="2"/><rect x="27" y="32" width="46" height="8" rx="3" fill="#d8402f" stroke="#1d2440" stroke-width="3"/><circle cx="50" cy="22" r="7" fill="#ffc629" stroke="#8a5a00" stroke-width="2.500"/>'),
+};
+const digits = (s, y) => [...String(s)].map(c => c === '.' ? '<i class="dot">.</i>' : `<i class="d ${y ? 'y' : ''}" style="font-style:normal">${c}</i>`).join('');
+const g = (k, v, y, on) => `<button class="g ${on ? 'on' : ''}">${IC[k]}<span>${digits(v, y)}</span></button>`;
+const row = L => `<ul>${L.map(([a, b]) => `<li><span>${a}</span><em>${b}</em></li>`).join('')}</ul>`;
+const pop = (k, v, y, t, p, h, btn) => `<div>${g(k, v, y, true)}<div class="pop"><h4>${t}</h4><p>${p}</p>${h}<button class="go">${btn}</button></div></div>`;
+document.body.insertAdjacentHTML('beforeend', `<section><h2>Üst çubukta böyle duracak</h2><div class="hud">${g('coin', '3.653')}${g('star', 8)}${g('bolt', 1, true)}${g('tip', '%5')}</div></section>
+<section><h2>Üstüne tıklayınca</h2><div class="pops">
+${pop('coin', '3.653', false, 'Para', 'Dükkânın parası. Lift, dekor, araba, modifiye, tamir ve reklam hep bununla alınır.', '<h5>Nasıl kazanırsın?</h5>' + row([['Müşteri işlerini bitir', 'en çok buradan'], ['İşi elinle, temiz yap', '+%50\'ye kadar'], ['Gece yarışlarını kazan', '150 ve üstü'], ['Görevleri tamamla, seviye atla', 'toplu ödül'], ['Her gün uğra', '100 - 700'], ['Araba tamir et, galeride sat', 'kârı sana']]), 'Sıradaki müşteriye bak')}
+${pop('star', 8, false, 'Yıldız', 'Az bulunur, idareli kullan. Uzun süren işleri hemen bitirir, özel dekorları ve Bugatti\'yi aldırır.', '<h5>Nasıl kazanırsın?</h5>' + row([['Seviye atla', '+2'], ['Bir rakibi ilk kez yen', '+2'], ['Görevleri tamamla', '+1 ve üstü'], ['Her gün uğra', '+1'], ['7 gün üst üste uğra', '+5']]) + '<h5>Nereye harcanır?</h5>' + row([['İşi hemen bitir', '10 dakikası 1'], ['Sanayi kedisi', '8'], ['Altın araba heykeli', '40']]), 'Yıldızlı dekorlara bak')}
+${pop('bolt', 1, true, 'Altın Bijon', 'En değerli şeyin bu. Sadece özel arabaları almaya yarar: Altın Murat 50, Kızıl Ejder 500.', '<h5>Nasıl kazanırsın?</h5>' + row([['Her 5 seviyede bir', '+1'], ['7 gün üst üste uğra', '+1'], ['Hurda arabayı kusursuz yap', '+1'], ['Bijon Baronu\'nu yarışta yen', '+1']]), 'Özel arabalara bak')}
+${pop('tip', '%5', false, 'Bahşiş', 'Müşterinin ücretin üstüne bıraktığı para. 1.000\'lik işten <b>50</b> fazla alırsın, kendiliğinden eklenir.', '<div class="meter"><i style="width:6.700%"></i></div><small>En fazla %75 olur</small><h5>Seninki nereden geliyor?</h5>' + row([['Dekorlar', '+%3'], ['Sergilenen 1 araba', '+%1,5']]) + '<h5>Nasıl artar?</h5>' + row([['Dekor al', '+%0,5 ile +%15'], ['Araba sergile', 'her biri +%1,5'], ['Müşteri Dobi\'yi severse', 'o işe +%5']]) + '<p style="margin:8px 0 0"><small>Broadway, Vosvos, Murat ve R12 sahipleri bahşiş bırakamaz.</small></p>', 'Dekorlara bak')}
+</div></section>`);
+</script></body></html>

@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><meta charset="utf-8"><style>body{margin:0;background:#1c2340}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+import * as THREE from 'three'; import { buildRim, RIM_COUNT } from './parca.js'; import { studio } from './araba.js?10';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1500, 1000); r.setPixelRatio(1); r.toneMapping = THREE.NeutralToneMapping; document.body.append(r.domElement); const s = new THREE.Scene(); s.background = new THREE.Color('#1c2340'); s.environment = studio(r);
+const sun = new THREE.DirectionalLight('#fff6e8', 2.4); sun.position.set(-3, 8, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 6, bottom: -6 }); sun.shadow.normalBias = .02; r.shadowMap.enabled = true; s.add(sun);
+const C = ['#c9ced6', '#e0a92c', '#c9ced6', '#555b66', '#1d1f24', '#95623a', '#c9ced6', '#1d1f24', '#555b66', '#c5271f', '#f2f4f6', '#c9ced6'];
+for (let i = 0; i < RIM_COUNT; i++) { const g = buildRim(i + 1, C[i]); g.position.set(-6.2 + (i % 6) * 2.5, 2.2 - Math.floor(i / 6) * 4.6, 0); s.add(g); const q = buildRim(i + 1, C[i]); q.scale.setScalar(.95); q.position.set(-6.2 + (i % 6) * 2.5, -.05 - Math.floor(i / 6) * 4.6, 0); q.rotation.y = .75; s.add(q);
+  for (const o of [g, q]) { const t = new THREE.Mesh(new THREE.TorusGeometry(1.12, .16, 20, 90), new THREE.MeshStandardMaterial({ color: '#121317', roughness: .8 })); t.scale.z = 2; t.position.z = -.35; o.add(t); } }
+const c = new THREE.OrthographicCamera(-7.6, 7.6, 3.5, -6.6, .1, 50); c.position.z = 20; r.render(s, c); document.title = 'ok';
+</script></html>

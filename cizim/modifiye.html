@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>modifiye ön izleme</title><style>html,body{margin:0;height:100%;background:#141930;overflow:hidden}iframe{border:0;width:100%;height:100%}</style>
+<iframe id="f" src="../deneme/index.html"></iframe>
+<script>
+// ?s=1 menü (boya), 2 menü (jant, yandan), 3 seçenek tablosu
+const s = new URLSearchParams(location.search).get('s') || '1', f = document.getElementById('f');
+f.onload = () => setTimeout(() => {
+  const d = f.contentDocument, e = d.createElement('script');
+  e.textContent = `resetting = true; closePanel(); pending.length = 0; S.coins = 48000; S.lvl = 12; S.xp = 300; S.gems = 14; hud();
+  const c = newCar(900, 'bmw', '#2f7fd6'); S.cars.push(c); ACT.tune({ id: 900 });
+  if (${s} === 1) { modTab = 'boya'; putLook(900, 'c', '#8450b8'); putLook(900, 'fin', 2); putLook(900, 'jant', 1); putLook(900, 'neon', 2); putLook(900, 'film', 2); modDir = 0; refreshPanel(); }
+  if (${s} === 2) { modTab = 'jant'; putLook(900, 'stripe', 1); putLook(900, 'wrap', 2); putLook(900, 'jant', 2); putLook(900, 'rim', 3); putLook(900, 'neon', 1); modDir = 4; refreshPanel(); }
+  if (${s} === 3) { closePanel(); pending.length = 0; const k = document.createElement('canvas'); k.width = 2400; k.height = 1800; k.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99'; document.body.append(k); const g = k.getContext('2d');
+    g.fillStyle = '#1c2340'; g.fillRect(0, 0, 2400, 1800);
+    const R = [['Alt aydınlatma', [['Buz mavisi', { m: 'bmw', c: '#2a2d34', neon: 1 }], ['Pembe', { m: 'clio', c: '#f4efe2', neon: 2 }], ['Mor', { m: 'murat', c: '#9aa5b1', neon: 6 }], ['Kırmızı', { m: 'audi', c: '#2a2d34', neon: 7 }], ['Beyaz', { m: 'f458', c: '#e4432f', neon: 5 }]]],
+      ['Boya cinsi', [['Mat', { m: 'lambo', c: '#6cb644', fin: 1 }], ['Metalik', { m: 'merco', c: '#2c3f8f', fin: 2 }], ['Sedefli', { m: 'bugatti', c: '#2f7fd6', fin: 3 }], ['Sedefli siyah', { m: 'bmw', c: '#2a2d34', fin: 3 }], ['Krom', { m: 'mclaren', c: '#9aa5b1', fin: 4 }]]],
+      ['Kaplama', [['Çift şerit', { m: 'i20', c: '#2f7fd6', stripe: 1 }], ['Yan çizgi', { m: 'leon', c: '#2a2d34', stripe: 4, wrap: 1 }], ['Alev', { m: 'murat', c: '#2a2d34', stripe: 4, wrap: 2 }], ['Yarış numarası', { m: 'clio', c: '#2f7fd6', stripe: 3, wrap: 3 }], ['Damalı', { m: 'broadway', c: '#e4432f', stripe: 1, wrap: 4 }]]],
+      ['Jant ve cam filmi', [['Örgü altın, füme', { m: 'broadway', c: '#2a2d34', jant: 2, rim: 3, film: 1 }], ['Derin kase, simsiyah', { m: 'r12', c: '#f4efe2', jant: 3, film: 2 }], ['Türbin beyaz, mavi', { m: 'audi', c: '#9aa5b1', jant: 4, rim: 2, film: 3 }], ['Beş kol kırmızı, ayna', { m: 'leon', c: '#2a2d34', jant: 1, rim: 6, film: 4 }], ['Çift kol bronz, ayna', { m: 'merco', c: '#1f9a8a', jant: 5, rim: 5, film: 4 }]]]];
+    R.forEach(([t, L], r) => { const y = r * 450; g.fillStyle = r % 2 ? '#222a4b' : '#1c2340'; g.fillRect(0, y, 2400, 450); g.fillStyle = '#ffc629'; g.font = '900 34px "Arial Black"'; g.textAlign = 'left'; g.fillText(t, 36, y + 52);
+      L.forEach(([n, o], i) => { g.save(); g.translate(240 + i * 480, y + 235); g.scale(3.4, 3.4); g.fillStyle = r ? '#59637f' : '#3a4363'; g.beginPath(); g.ellipse(0, 14, 66, 34, 0, 0, 7); g.fill(); const q = iso(0, 0, .25); g.translate(-q[0], -q[1]); drawCar(g, 0, 0, 0, r === 1 ? i % 2 : 0, o); g.restore(); g.fillStyle = '#fff'; g.font = '700 27px "Trebuchet MS"'; g.textAlign = 'center'; g.fillText(n, 240 + i * 480, y + 422); }); }); }`;
+  d.body.append(e);
+}, 2500);
+</script></html>

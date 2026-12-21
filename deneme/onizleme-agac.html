@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Ağaç seçenekleri</title>
+<style>
+body { margin: 0; background: #1d2440; font: 700 15px "Segoe UI", Arial; color: #fff; }
+.izgara { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 14px; }
+.kart { background: #0f1324; border-radius: 12px; overflow: hidden; }
+.kart h2 { margin: 0; padding: 9px 14px; font-size: 17px; } .kart h2 b { color: #ffc629; margin-right: 6px; }
+.kart small { display: block; color: #b4bcd6; font-weight: 600; font-size: 13px; margin-top: 2px; }
+canvas { display: block; width: 100%; }
+</style></head><body>
+<div class="izgara" id="iz"></div>
+<script>
+const SEC = [
+  ['A', 'Yaprak yaprak', 'Car Town gibi: taç yüzlerce küçük yaprak kümesinden, ışık sol üstten'],
+  ['B', 'Çizgi film, kalın kontur', 'Koyu dış çizgi, iki tonlu gölge, parlak noktalar'],
+  ['C', 'Köşeli (low poly)', 'Üçgen yüzeyler, modern izometrik oyun tarzı'],
+  ['D', 'Yumuşak boyama', 'Fırça darbesi gibi, daha gerçekçi ve dolgun'],
+];
+const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t))})`; };
+const PAL = [['#2c6629', '#4f9a3f', '#8fd062', '#c9f08f'], ['#285c2a', '#43893b', '#7cc256', '#b6e683'], ['#4f6a1f', '#7ea33a', '#b8d45a', '#e5f29a']];
+function govde(g, h, w = 5) { const tg = g.createLinearGradient(-w, 0, w, 0); tg.addColorStop(0, '#a87449'); tg.addColorStop(.45, '#7d5435'); tg.addColorStop(1, '#4a2f1b'); g.fillStyle = tg; g.beginPath(); g.moveTo(-w - 2, 0); g.quadraticCurveTo(-w, -4, -w * .7, -h); g.lineTo(w * .7, -h); g.quadraticCurveTo(w, -4, w + 2, 0); g.quadraticCurveTo(0, 3, -w - 2, 0); g.fill(); }
+function golge(g, r) { g.fillStyle = 'rgba(20,50,20,.3)'; g.beginPath(); g.ellipse(6, 2, r, r * .45, 0, 0, 7); g.fill(); }
+
+// A: yaprak kümeleri
+function agacA(g, p, R) { const [d, m, l, h] = PAL[p], r = rng(7 + p * 13);
+  golge(g, 30); govde(g, 34); g.strokeStyle = '#5e3d22'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -22); g.lineTo(10, -34); g.moveTo(0, -27); g.lineTo(-9, -38); g.stroke();
+  const cx = 0, cy = -58, rx = 33 * R, ry = 30 * R, pts = [];
+  for (let i = 0; i < 260; i++) { const a = r() * 7, q = Math.sqrt(r()); const x = Math.cos(a) * q * rx, y = Math.sin(a) * q * ry; pts.push([x, y, 4.5 + r() * 4]); }
+  g.fillStyle = d; pts.forEach(([x, y, s]) => { g.beginPath(); g.arc(cx + x, cy + y + 1.5, s + 2.2, 0, 7); g.fill(); });
+  pts.sort((a, b) => a[1] - b[1]).forEach(([x, y, s]) => { const t = Math.max(0, Math.min(1, .55 - (x / rx) * .35 - (y / ry) * .5 + (r() - .5) * .25));
+    g.fillStyle = t < .5 ? mix(d, m, t * 2) : mix(m, l, (t - .5) * 2); g.beginPath(); g.ellipse(cx + x, cy + y, s, s * .78, r() * 3, 0, 7); g.fill();
+    if (t > .62) { g.fillStyle = h; g.globalAlpha = .55; g.beginPath(); g.ellipse(cx + x - s * .3, cy + y - s * .3, s * .4, s * .25, -.6, 0, 7); g.fill(); g.globalAlpha = 1; } });
+}
+// B: kalın konturlu çizgi film
+function agacB(g, p, R) { const [d, m, l, h] = PAL[p], K = [[0, -64, 20], [-15, -55, 16], [15, -56, 17], [-20, -42, 15], [19, -41, 15], [0, -40, 18]].map(([x, y, s]) => [x * R, y * R + (1 - R) * 20, s * R]);
+  golge(g, 30); g.lineJoin = 'round'; g.strokeStyle = '#2a1d12'; g.lineWidth = 3; g.save(); govde(g, 32); g.stroke(); g.restore();
+  g.fillStyle = '#1d3a1b'; K.forEach(([x, y, s]) => { g.beginPath(); g.arc(x, y, s + 3, 0, 7); g.fill(); });
+  K.forEach(([x, y, s]) => { g.fillStyle = m; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); });
+  g.save(); g.beginPath(); K.forEach(([x, y, s]) => { g.moveTo(x + s, y); g.arc(x, y, s, 0, 7); }); g.clip();
+  g.fillStyle = d; K.forEach(([x, y, s]) => { g.beginPath(); g.arc(x + s * .35, y + s * .4, s * .95, 0, 7); g.fill(); }); g.fillStyle = m; K.forEach(([x, y, s]) => { g.beginPath(); g.arc(x - s * .12, y - s * .12, s * .8, 0, 7); g.fill(); });
+  g.fillStyle = l; K.forEach(([x, y, s]) => { g.beginPath(); g.arc(x - s * .3, y - s * .32, s * .45, 0, 7); g.fill(); }); g.restore();
+  g.fillStyle = h; K.slice(0, 3).forEach(([x, y, s]) => { g.beginPath(); g.ellipse(x - s * .4, y - s * .45, s * .22, s * .13, -.6, 0, 7); g.fill(); });
+}
+// C: köşeli
+function agacC(g, p, R) { const [d, m, l, h] = PAL[p];
+  golge(g, 28); g.fillStyle = '#7d5435'; g.beginPath(); g.moveTo(-4, 0); g.lineTo(-3, -32); g.lineTo(0, -34); g.lineTo(0, 2); g.fill(); g.fillStyle = '#56381f'; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -34); g.lineTo(3, -32); g.lineTo(4, 0); g.fill();
+  const top = [0, -88 * R - 4], P = [[-30, -50], [-20, -30], [0, -24], [21, -31], [31, -52], [18, -76], [-17, -77]].map(([x, y]) => [x * R, -60 + (y + 60) * R]), O = [-4, -56];
+  const yuz = (a, b, c, t) => { g.fillStyle = t < .33 ? mix(d, m, t * 3) : t < .66 ? mix(m, l, (t - .33) * 3) : mix(l, h, (t - .66) * 3); g.strokeStyle = g.fillStyle; g.lineWidth = .6; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.closePath(); g.fill(); g.stroke(); };
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; yuz(a, b, O, Math.max(0, Math.min(1, .5 - cx / 60 - (cy + 55) / 45))); }
+  yuz(P[5], P[6], top, .95); yuz(P[4], P[5], top, .6); yuz(P[6], P[0], top, .85);
+}
+// D: yumuşak boyama
+function agacD(g, p, R) { const [d, m, l, h] = PAL[p], r = rng(31 + p * 5);
+  golge(g, 32); govde(g, 36, 4.5); g.strokeStyle = '#6a4528'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -24); g.quadraticCurveTo(8, -30, 12, -40); g.moveTo(0, -28); g.quadraticCurveTo(-7, -34, -10, -44); g.stroke();
+  const B = [[0, -60, 30], [-16, -50, 20], [16, -50, 21], [-6, -74, 18], [10, -70, 17]].map(([x, y, s]) => [x * R, -40 + (y + 40) * R, s * R]);
+  B.forEach(([x, y, s]) => { const gr = g.createRadialGradient(x - s * .35, y - s * .4, 1, x, y, s * 1.1); gr.addColorStop(0, l); gr.addColorStop(.5, m); gr.addColorStop(1, d); g.fillStyle = gr; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); });
+  for (let i = 0; i < 420; i++) { const [x, y, s] = B[Math.floor(r() * B.length)], a = r() * 7, q = Math.sqrt(r()) * s, px = x + Math.cos(a) * q, py = y + Math.sin(a) * q, t = Math.max(0, Math.min(1, .5 - (px) / 70 - (py + 58) / 60 + (r() - .5) * .3));
+    g.globalAlpha = .55; g.fillStyle = t < .5 ? mix(d, m, t * 2) : mix(m, h, (t - .5) * 2); g.beginPath(); g.ellipse(px, py, 3 + r() * 3, 1.6 + r() * 1.5, r() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
+// her tarzın çamı
+function cam(g, stil) { const P = ['#285c2a', '#43893b', '#7cc256', '#b6e683'];
+  golge(g, 22); govde(g, 16, 4);
+  [[-28, 26, 26], [-44, 21, 22], [-58, 15, 19]].forEach(([y, w, hh]) => {
+    if (stil === 'B') { g.fillStyle = '#1d3a1b'; g.beginPath(); g.moveTo(0, y - hh - 4); g.lineTo(w + 4, y + 2); g.quadraticCurveTo(0, y + 11, -w - 4, y + 2); g.closePath(); g.fill(); }
+    if (stil === 'C') { g.fillStyle = P[2]; g.beginPath(); g.moveTo(0, y - hh); g.lineTo(-w, y); g.lineTo(0, y + 5); g.fill(); g.fillStyle = P[1]; g.beginPath(); g.moveTo(0, y - hh); g.lineTo(w, y); g.lineTo(0, y + 5); g.fill(); return; }
+    const gr = g.createLinearGradient(-w, y - hh, w, y); gr.addColorStop(0, P[2]); gr.addColorStop(.5, P[1]); gr.addColorStop(1, P[0]); g.fillStyle = gr; g.beginPath(); g.moveTo(0, y - hh); g.lineTo(w, y); g.quadraticCurveTo(0, y + 7, -w, y); g.closePath(); g.fill();
+    if (stil === 'A' || stil === 'D') { const r = rng(y * -3); for (let i = 0; i < 60; i++) { const t = r(), u = (r() - .5) * 2 * t, px = u * w, py = y - hh + t * hh + r() * 4; g.fillStyle = px < 0 ? P[3] : P[0]; g.globalAlpha = .45; g.beginPath(); g.ellipse(px, py, 2.6, 1.3, .5, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    if (stil === 'B') { g.fillStyle = P[3]; g.beginPath(); g.moveTo(0, y - hh + 3); g.lineTo(-w * .55, y - 2); g.lineTo(-w * .25, y - 1); g.closePath(); g.fill(); } });
+}
+const FN = { A: agacA, B: agacB, C: agacC, D: agacD };
+const cimDoku = (g, W, H) => { g.fillStyle = '#8fc76c'; g.fillRect(0, 0, W, H); const r = rng(5), C = ['#7db65a', '#9ccf78', '#86bf63', '#a8d986']; g.lineCap = 'round'; for (let i = 0; i < 2600; i++) { const x = r() * W, y = r() * H; g.strokeStyle = C[i % 4]; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 2, y - 2 - r() * 4); g.stroke(); } };
+SEC.forEach(([k, ad, info]) => {
+  const kart = document.createElement('div'); kart.className = 'kart'; kart.innerHTML = `<h2><b>${k}</b>${ad}<small>${info}</small></h2>`; const cv = document.createElement('canvas'), W = 640, H = 300, Z = 1.5; cv.width = W * 2; cv.height = H * 2; kart.appendChild(cv); document.getElementById('iz').appendChild(kart);
+  const g = cv.getContext('2d'); g.scale(2, 2); cimDoku(g, W, H);
+  [[90, 230, 0, 1.15], [230, 250, 1, 1], [380, 232, 2, 1.25], [540, 248, 0, .9]].forEach(([x, y, p, R], i) => { g.save(); g.translate(x, y); g.scale(Z, Z); i === 3 ? cam(g, k) : FN[k](g, p, R); g.restore(); });
+});
+</script></body></html>

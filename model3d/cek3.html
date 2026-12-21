@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>cek3</title><style>body{background:#667}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+// HD yan görünüm katmanları (oyundakinin 3 katı): tek sütun, satırlar rüzgarlıksız / rüzgarlıklı. ?l=murat&eski=1&ek=...
+import { makeRig, loadCar, paint, wing } from './araba.js?9';
+const q = new URLSearchParams(location.search); if (q.get('eski')) globalThis.ESKICAM = 1;
+const { prepCar, paintCar, layerCar, carWing } = await import('./modeller.js?' + Date.now());
+const KEYS = (q.get('l') || 'murat,r12,broadway,vosvos,clio,i20,leon,bmw,merco,audi,lambo,bugatti,mclaren,disko,f458').split(','), ek = q.get('ek') || 'hd';
+const X = 3, M = .64, UP = .5, W = 450 * X, H = 330 * X, N = W * H, px = 45.25 * M * 3 * X;
+const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H * 2; c.g = c.getContext('2d', { willReadFrequently: true }); return c; }, send = (c, n) => new Promise(r => c.toBlob(r, 'image/webp', .9)).then(b => fetch('cikti/' + n + '.webp', { method: 'POST', body: b }).then(() => b.size));
+window.boy = {};
+try { const rig = makeRig();
+  for (const key of KEYS) { document.title = key; await new Promise(r => setTimeout(r)); const F = key === 'f458', car = F ? await loadCar('./ferrari.glb', { front: -1, arch: 1.08, mid: .46, end: .64, belt: .78, low: 1.14, top: 1.14, lift: .02, wide: 1.08, wheel: 1.18, out: -.01, lamp: 1.12 }) : await prepCar(key); if (!F) paintCar(car, '#ffffff');
+    const set = F ? (body, rim, stripe) => { car.userData.stripe = stripe; paint(car, body, rim === 'asil' ? '#ffffff' : rim); } : layerCar(car), S = { d: sheet(), k: sheet(), r: sheet(), t: sheet(), s: sheet() };
+    const grab = (...a) => { set(...a); return rig.shot(car, 'yan', W, H, px, UP).getContext('2d').getImageData(0, 0, W, H).data; };
+    for (let row = 0; row < 2; row++) { if (row) (F ? wing : carWing)(car);
+      const K = grab('#000000', '#000000'), B = grab('#ffffff', '#000000'), R = grab('#000000', '#ffffff'), O = grab('#000000', 'asil'), T = grab('#ffffff', '#000000', true), [d, r, o, t] = [0, 0, 0, 0].map(() => new Uint8ClampedArray(N * 4));
+      for (let p = 0; p < N * 4; p += 4) { let a = 0, b = 0; for (let k = 0; k < 3; k++) { if (K[p + 3]) { d[p + k] = B[p + k] - K[p + k]; r[p + k] = R[p + k] - K[p + k]; o[p + k] = O[p + k] - K[p + k]; } a += Math.max(0, T[p + k] - K[p + k]); b += d[p + k]; } d[p + 3] = r[p + 3] = o[p + 3] = 255; t[p + 3] = b > 24 ? Math.min(255, 255 * a / b) : 0; }
+      Object.entries({ k: K, d, r, s: o, t }).forEach(([n, v]) => S[n].g.putImageData(new ImageData(v, W, H), 0, row * H)); }
+    let size = 0; for (const k in S) size += await send(S[k], key + '-' + ek + '-' + k); window.boy[key] = Math.round(size / 1024); car.children.forEach(e => { if (e.geometry) { e.geometry.dispose(); [].concat(e.material).forEach(m => m.dispose()); } }); }
+  document.title = 'hazir'; } catch (e) { window.boy = String(e.stack || e); document.title = 'hata'; }
+</script></html>

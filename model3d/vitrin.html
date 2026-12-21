@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>vitrin</title><style>body{background:#667;margin:0}canvas{display:block;max-width:100%}</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+import { makeRig } from './araba.js?9';
+import { prepCar, paintCar } from './modeller.js?3';
+const q = new URLSearchParams(location.search), L = (q.get('l') || 'murat,r12,broadway,vosvos,clio,i20,leon,bmw,merco,audi,lambo,bugatti,mclaren,f458').split(','), rig = makeRig(), S = +(q.get('s') || 1), W = 420 * S, H = 300 * S, info = {};
+const COL = { murat: '#f4efe2', r12: '#6cb644', broadway: '#9aa5b1', vosvos: '#2f7fd6', clio: '#2f7fd6', i20: '#e4432f', leon: '#ffc629', bmw: '#2f7fd6', merco: '#2a2d34', audi: '#9aa5b1', lambo: '#f58a1f', bugatti: '#2f7fd6', mclaren: '#f58a1f', f458: '#e4432f' };
+const c = document.createElement('canvas'); c.width = W * 4; c.height = H * L.length; const g = c.getContext('2d'); g.fillStyle = '#b9b6ac'; g.fillRect(0, 0, c.width, c.height); document.body.append(c);
+try { for (let i = 0; i < L.length; i++) { document.title = L[i]; const car = await prepCar(L[i]); paintCar(car, COL[L[i]]); info[L[i]] = [car.userData.size.toArray().map(v => +v.toFixed(2)).join(), car.userData.k.toFixed(2), car.userData.zc.map(v => v.toFixed(2)).join(), car.userData.r.toFixed(2)];
+  [0, 1, 2, 'yan'].forEach((d, j) => { g.drawImage(rig.shot(car, d === 1 ? 2 : d === 2 ? 1 : d, W, H, 92 * S, .62), j * W, i * H); }); g.fillStyle = '#222'; g.font = 'bold 18px Arial'; g.fillText(L[i], 8, i * H + 22); car.children.forEach(e => { e.geometry.dispose(); e.material.dispose(); }); }
+  await new Promise(r => c.toBlob(r)).then(b => fetch('cikti/' + (q.get('o') || 'vitrin') + '.png', { method: 'POST', body: b })); window.bilgi = info; document.title = 'hazir'; } catch (e) { window.bilgi = String(e.stack || e); document.title = 'hata'; }
+</script></html>

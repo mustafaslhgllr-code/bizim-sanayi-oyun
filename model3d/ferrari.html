@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>Ferrari 458 denemesi</title>
+<style>body{margin:0;background:#20263c;color:#fff;font:700 15px "Segoe UI",Arial}#v{max-width:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script><body><script type="module">
+import { loadCar, paint, makeRig } from './araba.js?6';
+const OPT = { front: -1, arch: 1.08, mid: .46, end: .64, belt: .78, low: 1.14, top: 1.14, lift: .02, wide: 1.08, wheel: 1.18, out: -.01, lamp: 1.12 };
+const M = .68, Q = 4, UP = .5; // oyunda 1 metre = .68 kare
+const send = async (c, n) => { if (location.port === '8348') await fetch('cikti/' + n + '.png', { method: 'POST', body: await new Promise(r => c.toBlob(r)) }); };
+try {
+  const rig = makeRig(), car = await loadCar('./ferrari.glb', OPT), RED = '#c8040c';
+  const v = document.createElement('canvas'); v.id = 'v'; v.width = 1800; v.height = 1500; const g = v.getContext('2d'); document.body.append(v);
+  g.fillStyle = '#20263c'; g.fillRect(0, 0, 1800, 1500); const card = (x, y, w, h) => { g.fillStyle = '#d3cfc5'; g.beginPath(); g.roundRect(x, y, w, h, 20); g.fill(); };
+  const at = (c, x, y, w, h) => { g.save(); g.beginPath(); g.roundRect(x, y, w, h, 20); g.clip(); g.drawImage(c, x, y); g.restore(); };
+  g.fillStyle = '#fff'; g.font = '800 44px "Segoe UI"'; g.fillText('Ferrari 458 Spider', 30, 62); paint(car, RED);
+  card(30, 90, 1140, 800); at(rig.shot(car, 0, 1140, 800, 255), 30, 90, 1140, 800); card(1190, 90, 580, 390); at(rig.shot(car, 2, 580, 390, 126), 1190, 90, 580, 390); card(1190, 500, 580, 390); at(rig.shot(car, 1, 580, 390, 126), 1190, 500, 580, 390);
+  [['#f2b705', 'Sarı'], ['#101216', 'Siyah'], ['#e8e9ea', 'Beyaz'], ['#0c3f9e', 'Mavi']].forEach(([c, n], i) => { const x = 30 + i * 440; card(x, 910, 420, 290); paint(car, c); at(rig.shot(car, i % 2, 420, 290, 92), x, 910, 420, 290); });
+  paint(car, RED); card(30, 1220, 1740, 250); at(rig.shot(car, 'yan', 1740, 250, 135, .72), 30, 1220, 1740, 250); await send(v, 'ferrari-vitrin');
+  for (const [n, c] of [['kirmizi', RED], ['sari', '#f2b705'], ['mavi', '#0c3f9e'], ['beyaz', '#e8e9ea']]) { paint(car, c); for (let d = 0; d < 4; d++) await send(rig.shot(car, d, 600, 440, 45.25 * M * Q, UP), 'f458-' + n + '-' + d); }
+  window.car = car; window.rig = rig; document.title = 'hazir';
+} catch (e) { document.body.append(String(e.stack || e)); document.title = 'hata'; }
+</script></html>

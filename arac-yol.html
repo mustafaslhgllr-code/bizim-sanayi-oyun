@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>Yeni araçlar</title><style>
+body{margin:0;background:#20263c;color:#fff;font:600 15px "Segoe UI",Arial}main{max-width:1240px;margin:auto;padding:18px}h2{margin:20px 0 10px;font-size:22px}h2 small{font-size:14px;color:#aeb6cc;font-weight:600;margin-left:8px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.car{background:#d3cfc5;border-radius:12px;color:#1d2440;text-align:center;padding:6px 4px 10px;cursor:pointer}.car canvas{width:100%;display:block}.car b{font-size:17px}p{color:#aeb6cc;margin:0}@media(max-width:700px){.row{grid-template-columns:repeat(2,1fr)}}</style>
+<main><p>Araca tıkla: sağ yarısı döndürür, sol yarısı rengini değiştirir.</p></main><script>
+const ISO_X = 32, ISO_Y = 16, ISO_Z = 39;
+const iso = (x, y, z = 0) => [(x - y) * ISO_X, (x + y) * ISO_Y - z * ISO_Z];
+const unIso = (sx, sy) => [(sx / ISO_X + sy / ISO_Y) / 2, (sy / ISO_Y - sx / ISO_X) / 2];
+
+const shadeCache = {};
+function shade(hex, f) {
+  const k = hex + f.toFixed(2);
+  if (shadeCache[k]) return shadeCache[k];
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f));
+  return shadeCache[k] = `rgb(${ch})`;
+}
+function poly(g, pts, fill, stroke, lw = 1) {
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); }
+}
+const ground = (g, x1, y1, x2, y2, c, z = 0) => poly(g, [iso(x1, y1, z), iso(x2, y1, z), iso(x2, y2, z), iso(x1, y2, z)], c);
+function box(g, x, y, z, w, d, h, c) {
+  const X = x + w, Y = y + d, Z = z + h, st = shade(c, .55);
+  poly(g, [iso(x, y, Z), iso(X, y, Z), iso(X, Y, Z), iso(x, Y, Z)], shade(c, 1.15), st, .8);
+  poly(g, [iso(x, Y, Z), iso(X, Y, Z), iso(X, Y, z), iso(x, Y, z)], shade(c, .95), st, .8);
+  poly(g, [iso(X, y, Z), iso(X, Y, Z), iso(X, Y, z), iso(X, y, z)], shade(c, .75), st, .8);
+}
+function cyl(g, x, y, z, r, h, c) {
+  const [bx, by] = iso(x, y, z), [, ty] = iso(x, y, z + h), rx = r * 45, ry = r * 22.6;
+  g.lineWidth = .8; g.strokeStyle = shade(c, .55);
+  g.fillStyle = shade(c, .85); g.beginPath(); g.ellipse(bx, by, rx, ry, 0, 0, Math.PI); g.lineTo(bx - rx, ty); g.ellipse(bx, ty, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = shade(c, 1.15); g.beginPath(); g.ellipse(bx, ty, rx, ry, 0, 0, 7); g.fill(); g.stroke();
+}
+// Dik bir yüzeye düz çizim yapmak için: u yatay, v yukarı
+function plane(g, o, u, v, fn) {
+  const O = iso(...o), U = iso(...u), V = iso(...v);
+  g.save(); g.transform(U[0], U[1], V[0], V[1], O[0], O[1]); fn(); g.restore();
+}
+
+</script><script src="deneme/js/arac.js?23"></script><script src="deneme/js/filo.js?23"></script><script>
+
+document.body.style.background = '#111'; document.querySelector('main').remove(); const c = document.createElement('canvas'); c.width = 2100; c.height = 1350; c.style.width = '1400px'; c.style.display = 'block'; document.body.append(c); const g = c.getContext('2d');
+g.fillStyle = '#4b443c'; g.fillRect(0, 0, 2100, 1350); g.setTransform(2.75, 0, 0, 2.75, 545, 215);
+ground(g, -20, -20, 40, -1.9, '#8d7f6b'); for (let i = -20; i < 40; i += 1.5) { g.strokeStyle = 'rgba(60,50,40,.35)'; g.lineWidth = .8; g.beginPath(); g.moveTo(...iso(i, -20)); g.lineTo(...iso(i, -2.1)); g.stroke(); } ground(g, -20, -2.15, 40, -1.9, '#b3a48c'); ground(g, -20, -1.9, 40, -1.8, '#2f2a25');
+for (let i = -20; i < 40; i += 3) ground(g, i, 2.45, i + 1.5, 2.56, '#c9c3b8');
+const C = { sahbaz: '#b3221c', bulbul: '#5f97b8', boros: '#dcd9d0', atmaca: '#2f6d42', kiyo: '#e2731a', ay20: '#b8231d', aslan: '#7a2fb0', egeli: '#d9d8d4' }, K = Object.keys(FLEET), ord = ['sahbaz', 'bulbul', 'boros', 'atmaca', 'kiyo', 'ay20', 'aslan', 'egeli', 'bavyera', 'yildiz', 'halka', 'tank', 'boga', 'siron', 'kizilat', 'maklar'];
+ord.forEach((k, i) => { const r = i < 8 ? 0 : 1, j = i % 8; drawModel(g, k, FLEET[k], .6 + j * 1.95 + (r ? .9 : 0), r ? 4.4 : 0, 0, 1, { c: C[k] || FLEET[k].col }, 5); });
+</script></html>

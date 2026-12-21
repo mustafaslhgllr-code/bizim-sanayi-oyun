@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>olc</title><style>body{background:#667;margin:0}canvas{display:block}</style><body><script type="module">
+// Fabrika egzoz parçalarını ölçer, arkadan yakın çekimle yeni uçları dener. ?l=amggt&tip=3&X=.42&Y=.36&px=150&d=2
+import * as THREE from './three.module.js';
+import { makeRig } from './araba.js?v=65';
+const T = Date.now(), { prepCar, paintCar, layerCar } = await import('./modeller.js?' + T), { buildTips } = await import('./parca.js?' + T), { fabrika, sok } = await import('./egzoz.js?' + T), { pieces } = await import('./modeller.js?' + T);
+const q = new URLSearchParams(location.search), key = q.get('l') || 'amggt', W = 640, H = 400, rig = makeRig(), info = {};
+const c = document.createElement('canvas'); c.width = W * 2; c.height = H; document.body.append(c); const g = c.getContext('2d');
+try {
+  const car = await prepCar(key); paintCar(car, q.get('col') || '#1d1f24'); layerCar(car)(q.get('col') || '#1d1f24', 'asil');
+  const L = fabrika(car); info.parca = []; car.position.set(+(q.get('ox') || 0), 0, +(q.get('oz') || 0));
+  L.forEach(o => { if (!o.e) return; const P = o.e.geometry.attributes.position.array, s = new Set(o.bos.array), I = [...o.dolu.array]; const tri = []; for (let i = 0; i < I.length; i += 3) if (!s.has(I[i]) || true) tri.push(I[i], I[i + 1], I[i + 2]);
+    const rem = []; const bset = new Set(); for (let i = 0; i < o.bos.array.length; i += 3) bset.add(o.bos.array[i] + ',' + o.bos.array[i + 1] + ',' + o.bos.array[i + 2]);
+    for (let i = 0; i < I.length; i += 3) if (!bset.has(I[i] + ',' + I[i + 1] + ',' + I[i + 2])) rem.push(I[i], I[i + 1], I[i + 2]);
+    for (const p of pieces(P, rem)) info.parca.push(o.e.userData.k + ' ' + [...p.b.min.toArray(), ...p.b.max.toArray()].map(x => x.toFixed(3)).join()); });
+  info.U = { half: car.userData.half, size: car.userData.size.toArray(), zc: car.userData.zc };
+  g.drawImage(rig.shot(car, +(q.get('d') || 2), W, H, +(q.get('px') || 120), .5), 0, 0);
+  const tip = +q.get('tip') || 0; if (tip) { sok(L, 1); const o = {}; if (q.get('X')) o.X = [1, 2, 3].map(() => +q.get('X')); if (q.get('Y')) o.Y = +q.get('Y'); if (q.get('k')) o.k = +q.get('k'); if (q.get('cx')) o.cx = +q.get('cx'); car.add(buildTips(tip, car, Object.assign({ hat: 1 }, o))); }
+  g.drawImage(rig.shot(car, +(q.get('d') || 2), W, H, +(q.get('px') || 120), .5), W, 0);
+  await new Promise(r => c.toBlob(r)).then(b => fetch('cikti/olc-' + (q.get('n') || 0) + '.png', { method: 'POST', body: b })); window.bilgi = info; document.title = 'hazir';
+} catch (e) { window.bilgi = String(e.stack || e); document.title = 'hata'; }
+</script></html>

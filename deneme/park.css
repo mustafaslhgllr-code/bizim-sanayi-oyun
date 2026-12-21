@@ -1,0 +1,53 @@
+/* Park oyunu: tam ekran katman (#prk) ve dokunmatik kumandalar. Ölçüler TASARIM.md bölüm 2'den.
+   812x375'te: simit 14,215 150x150 · vites (D / R) 734,137 58x96 · gaz 734,245 58x118 · fren 638,285 84x78 · EL FRENİ 564,299 62x62 · ✕ 764,1 44x44 · DEVAM 512,313 276x44.
+   Çentik payları --sl --sr --st --sb ile içeri kayar. #prk'nin iç boşluğu da bu paylardır: park.js onları getComputedStyle ile okur
+   (mutlak konumlu çocukları etkilemez). Kumanda ölçüleri park.js'te PRK.T_* V_* P_ALT G_* F_* E_* olarak da durur: birini değiştiren ötekini de değiştirsin.
+   Simit, vites ve pedallar sadece görüntüdür (pointer-events: none): dokunuşları #prk dinler, kutuları park.js düzenden bilir.
+   Görünüş: renk, gölge ve degrade. Simidin dönüşünü park.js inline transform ile yazar (svg'ye). Basılı pedal (.on) 3 px aşağı iner ve koyulaşır;
+   sınamalar kutuları basılı değilken ölçer. Tek canlandırma: PARK ET halkasının saydamlığı (sadece opacity). */
+#prk { position: fixed; inset: 0; z-index: 60; overflow: hidden; padding: var(--st, 0px) var(--sr, 0px) var(--sb, 0px) var(--sl, 0px); background: #12141b; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#prk canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#prk button { position: absolute; touch-action: none; border: 0; padding: 0; margin: 0; outline: none; filter: none; transform: none; color: #fff; font: 900 13px/1.1 "Segoe UI", Arial, sans-serif; background: rgba(14,18,36,.72); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3), 0 3px 0 rgba(0,0,0,.3); border-radius: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+#prk button::before, #prk button::after { display: none; }
+#prk .prk-cik { top: calc(1px + var(--st, 0px)); right: calc(4px + var(--sr, 0px)); width: 44px; height: 44px; border-radius: 50%; font-size: 18px; background: rgba(11,14,27,.78); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3), 0 2px 0 rgba(0,0,0,.35); }
+#prk .prk-cik.kur { background: #d6302a; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 5px rgba(255,190,170,.55), 0 2px 0 rgba(0,0,0,.35); } /* halka içeride: ekran kenarında kesilmesin */
+/* Dokunmatik kumandalar: simit, vites, pedallar (görüntü; dokunmayı #prk dinler) */
+#prk .prk-tek, #prk .prk-vit, #prk .prk-gaz, #prk .prk-fren { position: absolute; display: none; pointer-events: none; box-sizing: border-box; color: #fff; font: 900 11px/1 "Segoe UI", Arial, sans-serif; letter-spacing: .4px; text-shadow: 0 1px 2px #0b0e1b; }
+/* Simit: 150 px; svg döner (park.js), gölge halkası dönmez (::before, 4 px aşağıda). Üstünde küçük "◀ ÇEVİR ▶". */
+#prk .prk-tek { left: calc(14px + var(--sl, 0px)); bottom: calc(10px + var(--sb, 0px)); width: 150px; height: 150px; }
+#prk .prk-tek::before { content: ''; position: absolute; left: 1.5px; top: 5.5px; width: 147px; height: 147px; box-sizing: border-box; border-radius: 50%; border: 15px solid rgba(0,0,0,.38); }
+#prk .prk-tek svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; will-change: transform; }
+#prk .prk-tek span { position: absolute; left: 0; right: 0; top: -15px; text-align: center; opacity: .8; white-space: nowrap; }
+/* Vites: üstte D, altta R; seçili olan yanar (D yeşil, R turuncu-kırmızı); seçili değilken yazılar soluk yeşil / soluk kırmızı */
+#prk .prk-vit { right: calc(20px + var(--sr, 0px)); bottom: calc(142px + var(--sb, 0px)); width: 58px; height: 96px; border-radius: 14px; background: linear-gradient(180deg, rgba(20,24,44,.75), rgba(11,14,27,.65)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3), 0 3px 0 rgba(0,0,0,.35); }
+#prk .prk-vit b { position: absolute; left: 6px; right: 6px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; }
+#prk .prk-vit .d { top: 6px; color: #fff; background: linear-gradient(180deg, #62db80, #2fa84f); box-shadow: inset 0 0 0 2px #fff, 0 0 10px rgba(111,220,122,.45); }
+#prk .prk-vit .r { bottom: 6px; color: #ffb7a6; }
+#prk .prk-vit.r .d { color: #a9ecb2; background: none; box-shadow: none; }
+#prk .prk-vit.r .r { color: #fff; background: linear-gradient(180deg, #ff9466, #e0552f); box-shadow: inset 0 0 0 2px #fff, 0 0 10px rgba(255,120,80,.5); }
+/* Pedallar: metal, yatay oluklu; basılıyken 3 px aşağı iner ve koyulaşır */
+#prk .prk-gaz, #prk .prk-fren { bottom: calc(12px + var(--sb, 0px)); border-radius: 12px; align-items: flex-end; justify-content: center; padding-bottom: 9px;
+  background-image: repeating-linear-gradient(180deg, transparent 0 9px, rgba(0,0,0,.3) 9px 13px), linear-gradient(180deg, #8b93ab, #4a5168);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), 0 4px 0 rgba(0,0,0,.45); }
+#prk .prk-gaz { right: calc(20px + var(--sr, 0px)); width: 58px; height: 118px; }
+#prk .prk-fren { right: calc(90px + var(--sr, 0px)); width: 84px; height: 78px; }
+#prk .prk-gaz.on, #prk .prk-fren.on { transform: translateY(3px); background-image: repeating-linear-gradient(180deg, transparent 0 9px, rgba(0,0,0,.38) 9px 13px), linear-gradient(180deg, #6b7390, #343a4e); box-shadow: inset 0 0 0 2px rgba(255,255,255,.9), inset 0 3px 8px rgba(0,0,0,.45), 0 1px 0 rgba(0,0,0,.45); }
+#prk .prk-el { display: none; right: calc(186px + var(--sr, 0px)); bottom: calc(14px + var(--sb, 0px)); width: 62px; height: 62px; border-radius: 50%; font-size: 12px; background: radial-gradient(circle at 50% 28%, #e8604a, #c0392b 56%, #8f2318); box-shadow: inset 0 0 0 3px rgba(255,255,255,.88), inset 0 -4px 0 rgba(0,0,0,.22), 0 4px 0 rgba(0,0,0,.38); }
+#prk .prk-el.on { background: radial-gradient(circle at 50% 36%, #ff8266, #e04a33 56%, #a72b1d); box-shadow: inset 0 0 0 3px #fff, inset 0 3px 7px rgba(0,0,0,.38), 0 1px 0 rgba(0,0,0,.38); }
+#prk .prk-el.hazir { background: radial-gradient(circle at 50% 28%, #62db80, #2fa84f 56%, #1c7634); box-shadow: inset 0 0 0 3px #fff, 0 0 0 5px rgba(111,220,122,.35), 0 4px 0 rgba(0,0,0,.38); }
+#prk .prk-el.hazir.on { box-shadow: inset 0 0 0 3px #fff, inset 0 3px 7px rgba(0,0,0,.3), 0 0 0 5px rgba(111,220,122,.35); }
+#prk .prk-el.hazir::after { display: block; content: ''; position: absolute; inset: -11px; border-radius: 50%; border: 3px solid #6fdc7a; pointer-events: none; animation: prkNabiz .9s ease-in-out infinite; }
+@keyframes prkNabiz { 0%, 100% { opacity: .2; } 50% { opacity: .95; } }
+/* DEVAM: sadece puan kartında, her cihazda. .8 sn dolunca (.acik) parlar. */
+#prk .prk-devam { display: none; right: calc(24px + var(--sr, 0px)); bottom: calc(18px + var(--sb, 0px)); width: 316px; height: 44px; border-radius: 12px; background: linear-gradient(180deg, #ffd85e, #ffc629 55%, #eaa90a); color: #1d2440; font-size: 17px; letter-spacing: .6px; text-shadow: 0 1px 0 rgba(255,255,255,.35); box-shadow: inset 0 -3px 0 rgba(0,0,0,.16), inset 0 0 0 2px rgba(255,255,255,.35), 0 4px 0 rgba(0,0,0,.4); opacity: .45; }
+#prk.kart .prk-devam { display: block; } #prk .prk-devam.acik { opacity: 1; }
+@media (hover: none), (pointer: coarse) {
+  #prk .prk-tek, #prk .prk-vit, #prk .prk-el { display: block; }
+  #prk .prk-gaz, #prk .prk-fren { display: flex; }
+  #prk.kart .prk-tek, #prk.kart .prk-vit, #prk.kart .prk-gaz, #prk.kart .prk-fren, #prk.kart .prk-el { display: none; }
+  #prk .prk-devam { width: 276px; }
+}
+/* Sonuç penceresindeki özet (turSonuc'un ozet alanı): üç satır, her biri koyu bir şerit; tema renkleriyle (açık temada da okunur) */
+.prk-ozet { margin: 0 0 8px; text-align: left; font-size: 13.5px; line-height: 1.3; display: grid; gap: 4px; }
+.big .prk-ozet p { margin: 0; padding: 3px 9px 3px 10px; border-radius: 8px; background: var(--trk, #0f1428); border-left: 3px solid var(--yellow, #ffc629); color: var(--mut, #b4bcd6); }
+.prk-ozet p b { color: var(--txt, #eef1fa); }

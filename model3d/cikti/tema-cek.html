@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>tema çekim</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
+<body>
+<script>
+// Sadece önizleme resmi çekmek için: oyunu yedek kayıtla açar, temayı uygular, istenen menüyü açar.
+(async () => {
+  const q = new URLSearchParams(location.search), tema = q.get('tema'), p = q.get('p') || 'shop';
+  const t = await (await fetch('/_yedek/kayit-pc-2026-12-18.json', { cache: 'no-store' })).text();
+  localStorage.setItem('bizim-sanayi-v1', t.trim());
+  const f = document.createElement('iframe'); f.src = '/deneme/?' + Date.now(); document.body.appendChild(f);
+  f.onload = () => setTimeout(() => { const w = f.contentWindow, d = f.contentDocument;
+    const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = '/deneme/tema.css?' + Date.now(); d.head.appendChild(l);
+    if (tema && tema !== 'eski') d.documentElement.dataset.tema = tema;
+    w.eval('resetting = true; try { closePanel() } catch (e) {}; ogKuyruk.length = 0;');
+    const js = q.get('js'), c = q.get('c'); if (js) w.eval(js); else if (c) d.querySelector(c).click(); else w.eval(p === 'cars' ? 'ACT.cars({})' : 'ACT.shop({})');
+  }, 1200);
+})();
+</script>
+</body></html>
