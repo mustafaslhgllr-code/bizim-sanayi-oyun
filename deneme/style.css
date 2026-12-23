@@ -404,12 +404,17 @@ html.kisa #mapchip > svg { width: 57px; height: 50px; } html.kisa #hurdachip > s
 #drf button::before, #drf button::after { display: none; }
 #drf button.on { background: rgba(255,198,41,.85); color: #1d2440; }
 #drf .drf-cik { position: absolute; top: calc(12px + var(--st, 0px)); right: calc(12px + var(--sr, 0px)); width: 42px; height: 42px; border-radius: 50%; font-size: 18px; top: 52px; }
-#drf .drf-sol, #drf .drf-sag { position: absolute; bottom: calc(18px + var(--sb, 0px)); display: none; gap: 12px; align-items: flex-end; }
-#drf .drf-sol { left: calc(18px + var(--sl, 0px)); } #drf .drf-sag { right: calc(18px + var(--sr, 0px)); }
-#drf .drf-sol button { width: 84px; height: 84px; font-size: 30px; }
+#drf .drf-sag { position: absolute; bottom: calc(18px + var(--sb, 0px)); display: none; gap: 12px; align-items: flex-end; }
+#drf .drf-sag { right: calc(18px + var(--sr, 0px)); }
+/* Direksiyon simidi: park oyunundakinin aynısı (park.css .prk-tek) */
+#drf .drf-tek { position: absolute; display: none; left: calc(14px + var(--sl, 0px)); bottom: calc(10px + var(--sb, 0px)); width: 150px; height: 150px; touch-action: none; border-radius: 50%; color: #fff; font: 900 11px/1 "Segoe UI", Arial, sans-serif; letter-spacing: .4px; text-shadow: 0 1px 2px #0b0e1b; }
+#drf .drf-tek::before { content: ''; position: absolute; left: 1.5px; top: 5.5px; width: 147px; height: 147px; box-sizing: border-box; border-radius: 50%; border: 15px solid rgba(0,0,0,.38); }
+#drf .drf-tek::after { content: ''; position: absolute; inset: -15px; border-radius: 50%; } /* parmak payı */
+#drf .drf-tek svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; will-change: transform; pointer-events: none; }
+#drf .drf-tek span { position: absolute; left: 0; right: 0; top: -15px; text-align: center; opacity: .8; white-space: nowrap; pointer-events: none; }
 #drf .drf-sag button { width: 78px; height: 70px; } #drf .drf-sag .drf-gaz { height: 104px; background: rgba(43,138,58,.6); } #drf .drf-sag .drf-el { background: rgba(192,57,43,.6); }
 #drf .drf-sag button.on { background: rgba(255,198,41,.85); }
-@media (hover: none), (pointer: coarse) { #drf .drf-sol, #drf .drf-sag { display: flex; } }
+@media (hover: none), (pointer: coarse) { #drf .drf-tek { display: block; } #drf .drf-sag { display: flex; } }
 /* ===== Parlak mavi tarz: yuvarlak, dolgun, parlayan butonlar ===== */
 :root { --pm-dis: #0d2c5e; --pm-cam: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.12) 44%, rgba(255,255,255,0) 46%); --pm-yuz: linear-gradient(#7fd8ff, #2f95f0 55%, #1b62c9); --pm-kart: linear-gradient(#ffffff, #dcecff); --pm-altin: linear-gradient(#fff3b0, #ffd23e 55%, #f29a0a); }
 :is(.tools button, .q)::before, :is(.tools button, .q)::after { transform: none !important; }
