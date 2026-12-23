@@ -263,6 +263,17 @@ function parkBaslat(idx, r, car) {
   }));
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => elb.addEventListener(t, elBirak));
   ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, elBirak));                    // parmak düğmenin dışında kalksa da el freni bırakılır
+  // iPhone parmağın kalktığını (pointerup) bazen bildirmiyor: ekrandaki parmaklar ayrıca sayılır; simitte parmak kalmadıysa simit, hiç parmak kalmadıysa her şey bırakılır.
+  const parmak = new Map();                                                                         // dokunuş kimliği → başladığı kumanda
+  ['touchstart', 'touchend', 'touchcancel'].forEach(t => el.addEventListener(t, e => {
+    if (prk !== d) return;
+    if (t === 'touchstart') { if (!(e.target.closest && e.target.closest('button'))) e.preventDefault(); // uzun basma hareketi parmağı elden almasın
+      const q = el.getBoundingClientRect(), y = typeof yanMi === 'function' && yanMi();              // dokunuşlar ekran noktasıdır: dik telefonda oyun noktasına çevrilir (yan.js)
+      for (const p of e.changedTouches) parmak.set(p.identifier, prkKumanda(d.dz, (y ? p.clientY : p.clientX) - q.left, (y ? innerHeight - p.clientX : p.clientY) - q.top)); }
+    const var2 = new Set([...e.touches].map(p => p.identifier)); for (const k of [...parmak.keys()]) if (!var2.has(k)) parmak.delete(k);
+    if (![...parmak.values()].includes('teker')) { d.pad.teker.id = null; d.pad.teker.a = null; d.gir.tut = false; }
+    if (!e.touches.length) prkPadSil(d);
+  }, { passive: false }));
   d.cikb.addEventListener('click', () => { if (prk !== d) return; if (d.yut) { d.yut = false; return; } d.bas.cik = true; });
   d.devb.addEventListener('click', () => { if (prk !== d) return; if (d.yut) { d.yut = false; return; } d.bas.devam = true; });
   el.addEventListener('contextmenu', e => e.preventDefault());

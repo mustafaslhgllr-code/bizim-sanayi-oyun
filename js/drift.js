@@ -30,9 +30,13 @@ function driftBaslat(idx, r, car) {
   const tek = el.querySelector('.drf-tek'), sim = drf.sim;
   const oyna = e => { const q = tek.getBoundingClientRect(), dx = e.clientX - q.left - q.width / 2, dy = e.clientY - q.top - q.height / 2; if (Math.hypot(dx, dy) < 14) { sim.a = null; return; }
     const a = Math.atan2(dy, dx); if (sim.a !== null) { const f = a - sim.a; sim.dir = Math.max(-1, Math.min(1, sim.dir + Math.atan2(Math.sin(f), Math.cos(f)) * 180 / Math.PI / DRF.TEKER)); } sim.a = a; };
-  tek.addEventListener('pointerdown', e => { e.preventDefault(); if (sim.id !== null) return; sim.id = e.pointerId; sim.a = null; oyna(e); try { tek.setPointerCapture(e.pointerId); } catch (er) { /* yakalanamazsa olaylar yine simide gelir */ } });
+  tek.addEventListener('pointerdown', e => { e.preventDefault(); sim.id = e.pointerId; sim.a = null; oyna(e); try { tek.setPointerCapture(e.pointerId); } catch (er) { /* yakalanamazsa olaylar yine simide gelir */ } });
   tek.addEventListener('pointermove', e => { if (sim.id === e.pointerId) oyna(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => tek.addEventListener(t, e => { if (sim.id === e.pointerId) { sim.id = null; sim.a = null; } }));
+  // iPhone parmağın kalktığını (pointerup) bazen bildirmiyor: ekrandaki parmaklar ayrıca sayılır; simitte parmak kalmadıysa simit, hiç parmak kalmadıysa düğmeler de bırakılır.
+  tek.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // uzun basınca çıkan yazı seçme / büyüteç simidi elden almasın
+  ['touchstart', 'touchend', 'touchcancel'].forEach(t => el.addEventListener(t, e => { if (![...e.touches].some(p => tek.contains(p.target))) { sim.id = null; sim.a = null; }
+    if (!e.touches.length && drf) el.querySelectorAll('[data-k].on').forEach(b => { bas(b.dataset.k, false); b.classList.remove('on'); }); }));
   drf.tekI = tek.querySelector('svg');
   el.querySelector('.drf-cik').addEventListener('click', () => { if (drf && drf.faz !== 'bitti') { drf.faz = 'bitti'; drf.t = 0; drf.birak = true; } });
   el.addEventListener('contextmenu', e => e.preventDefault());
