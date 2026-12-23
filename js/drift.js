@@ -1,7 +1,7 @@
 'use strict';
 // Drift: sanayinin boş otoparkında kuşbakışı gerçek sürüş. Direksiyon, gaz, fren, el freni.
 // Arabanın arkası gerçekten kayar; ne kadar yan ve hızlı gidersen o kadar puan. Varillere yakın geçiş bonus verir.
-const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2 };
+const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 130 };
 const DRF_VARIL = [[26, 35], [50, 18], [50, 52], [78, 35], [96, 14], [96, 56], [12, 12], [12, 58]];
 const DRF_KONI = [[38, 26], [38, 44], [64, 26], [64, 44], [50, 35], [87, 24], [87, 46], [20, 24], [20, 46], [70, 10], [70, 60], [32, 8], [32, 62]];
 let drf = null;
@@ -11,7 +11,7 @@ function driftBaslat(idx, r, car) {
   const perf = carPerf(car), k = tutus(car), K = 2.1;
   const el = document.createElement('div'); el.id = 'drf';
   el.innerHTML = `<canvas></canvas><button class="drf-cik" aria-label="Yarışı bırak">✕</button>
-    <div class="drf-sol"><button data-k="sol" aria-label="Sola">◀</button><button data-k="sag" aria-label="Sağa">▶</button></div>
+    <div class="drf-tek"><span>◀ ÇEVİR ▶</span>${PRK_SIMIT}</div>
     <div class="drf-sag"><button data-k="el" class="drf-el">EL<br>FRENİ</button><button data-k="fren">FREN</button><button data-k="gaz" class="drf-gaz">GAZ</button></div>`;
   document.body.appendChild(el);
   const iz = document.createElement('canvas'); iz.width = DRF.W * 8; iz.height = DRF.H * 8;
@@ -20,12 +20,20 @@ function driftBaslat(idx, r, car) {
     sek: { x0: Math.min(...xs) * K, x1: Math.max(...xs) * K, hw: m.W * .72, tek: m.wheels.map(w => w * K), ca: Math.min(...cati) * K, cb: Math.max(...cati) * K },
     P: Math.min(14, 8 + perf * .02), vmax: Math.min(36, 22 + perf * .045), G: 14, GK: 1.25, YK: 2.2,
     x: 10, y: 35, th: 0, vx: 0, vy: 0, om: 0, st: 0, kay: false, fren: false,
-    tus: {}, faz: 'hazir', t: 0, kalan: DRF.SURE, puan: 0, seri: 0, seriT: 0, bos: 0, carpan: 1, klip: 0, enIyi: 0, seriSay: 0,
+    tus: {}, sim: { id: null, a: null, dir: 0 }, faz: 'hazir', t: 0, kalan: DRF.SURE, puan: 0, seri: 0, seriT: 0, bos: 0, carpan: 1, klip: 0, enIyi: 0, seriSay: 0,
     varil: DRF_VARIL.map(([x, y]) => ({ x, y, bek: 0 })), koni: DRF_KONI.map(([x, y]) => ({ x, y, vx: 0, vy: 0, a: 0, dev: false })),
     duman: [], yazi: [], sars: 0, son: performance.now(), ses: null, aci: 0, hiz: 0,
   };
   const bas = (kod, v) => { drf.tus[kod] = v; };
   el.querySelectorAll('[data-k]').forEach(b => { const kk = b.dataset.k; ['pointerdown', 'pointerenter'].forEach(e => b.addEventListener(e, ev => { if (e === 'pointerdown' || ev.buttons) { bas(kk, true); b.classList.add('on'); ev.preventDefault(); } })); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => { bas(kk, false); b.classList.remove('on'); })); });
+  // Direksiyon simidi (park oyunundakinin aynısı): parmağın merkeze göre dönüşü sayılır; TEKER derece = tam kilit; bırakınca adım onu ortaya toplar.
+  const tek = el.querySelector('.drf-tek'), sim = drf.sim;
+  const oyna = e => { const q = tek.getBoundingClientRect(), dx = e.clientX - q.left - q.width / 2, dy = e.clientY - q.top - q.height / 2; if (Math.hypot(dx, dy) < 14) { sim.a = null; return; }
+    const a = Math.atan2(dy, dx); if (sim.a !== null) { const f = a - sim.a; sim.dir = Math.max(-1, Math.min(1, sim.dir + Math.atan2(Math.sin(f), Math.cos(f)) * 180 / Math.PI / DRF.TEKER)); } sim.a = a; };
+  tek.addEventListener('pointerdown', e => { e.preventDefault(); if (sim.id !== null) return; sim.id = e.pointerId; sim.a = null; oyna(e); try { tek.setPointerCapture(e.pointerId); } catch (er) { /* yakalanamazsa olaylar yine simide gelir */ } });
+  tek.addEventListener('pointermove', e => { if (sim.id === e.pointerId) oyna(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => tek.addEventListener(t, e => { if (sim.id === e.pointerId) { sim.id = null; sim.a = null; } }));
+  drf.tekI = tek.querySelector('svg');
   el.querySelector('.drf-cik').addEventListener('click', () => { if (drf && drf.faz !== 'bitti') { drf.faz = 'bitti'; drf.t = 0; drf.birak = true; } });
   el.addEventListener('contextmenu', e => e.preventDefault());
   if (typeof closePanel === 'function') closePanel();
@@ -45,7 +53,7 @@ function driftSeriKir(neden) { const d = drf; if (d.seri > 0 || d.kay) { if (d.s
 function driftBanka() { const d = drf; if (d.seri > 0) { const p = Math.round(d.seri); d.puan += p; d.enIyi = Math.max(d.enIyi, p); d.seriSay++; if (p >= 150) { driftYazi('+' + p, '#6fdc7a', p > 600); if (typeof sfx === 'function') sfx(p > 600 ? 'perfect' : 'coin'); } } d.seri = 0; d.seriT = 0; d.carpan = 1; d.klip = 0; }
 
 function driftAdim(dt) {
-  const d = drf, T = d.tus, hedef = (T.sag ? 1 : 0) - (T.sol ? 1 : 0);
+  const d = drf, T = d.tus, hedef = Math.max(-1, Math.min(1, (T.sag ? 1 : 0) - (T.sol ? 1 : 0) + d.sim.dir));
   d.st += (hedef - d.st) * Math.min(1, dt * 7);
   const fx = Math.cos(d.th), fy = Math.sin(d.th), rx = -fy, ry = fx;
   let vf = d.vx * fx + d.vy * fy, vl = d.vx * rx + d.vy * ry; const hiz = Math.hypot(d.vx, d.vy);
@@ -101,6 +109,8 @@ function driftKare(now) {
   d.yazi.forEach(y => { y.life -= dt; y.y -= dt * 34; }); d.yazi = d.yazi.filter(y => y.life > 0); d.sars = Math.max(0, d.sars - dt);
   if (typeof engineSound === 'function') engineSound(d.faz === 'bitti' ? 0 : .22 + .75 * Math.min(1, ((d.hiz % 9) / 9) * .5 + d.hiz / d.vmax * .6) + (d.tus.gaz ? .08 : 0));
   if (typeof ac !== 'undefined' && ac) try { driftSes(d.faz === 'surus' && d.kay ? d.hiz * Math.min(1, d.aci) : 0); } catch (e) { /* ses yoksa sessiz */ }
+  if (d.sim.id === null && d.sim.dir) { const a = Math.abs(d.sim.dir); d.sim.dir -= Math.sign(d.sim.dir) * Math.min(a, (1 + 9 * a) * dt); } // bırakılan simit hızla ortaya döner
+  const don = `rotate(${((d.sim.id === null && !d.sim.dir ? d.st : d.sim.dir) * DRF.TEKER).toFixed(1)}deg)`; if (d.don !== don) d.tekI.style.transform = d.don = don;
   driftCiz(now); requestAnimationFrame(driftKare);
 }
 
