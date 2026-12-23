@@ -1,7 +1,7 @@
 'use strict';
 // Drift: sanayinin boş otoparkında kuşbakışı gerçek sürüş. Direksiyon, gaz, fren, el freni.
 // Arabanın arkası gerçekten kayar; ne kadar yan ve hızlı gidersen o kadar puan. Varillere yakın geçiş bonus verir.
-const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 130 };
+const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 180 };
 const DRF_VARIL = [[26, 35], [50, 18], [50, 52], [78, 35], [96, 14], [96, 56], [12, 12], [12, 58]];
 const DRF_KONI = [[38, 26], [38, 44], [64, 26], [64, 44], [50, 35], [87, 24], [87, 46], [20, 24], [20, 46], [70, 10], [70, 60], [32, 8], [32, 62]];
 let drf = null;
