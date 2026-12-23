@@ -262,6 +262,7 @@ function parkBaslat(idx, r, car) {
     d.elSet.add(e.pointerId); d.gir.el = true; d.bas.el = true; elb.classList.add('on');
   }));
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => elb.addEventListener(t, elBirak));
+  ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, elBirak));                    // parmak düğmenin dışında kalksa da el freni bırakılır
   d.cikb.addEventListener('click', () => { if (prk !== d) return; if (d.yut) { d.yut = false; return; } d.bas.cik = true; });
   d.devb.addEventListener('click', () => { if (prk !== d) return; if (d.yut) { d.yut = false; return; } d.bas.devam = true; });
   el.addEventListener('contextmenu', e => e.preventDefault());
@@ -292,6 +293,8 @@ function prkElSil(d) {
   const T = d.tus, G = d.gir, b = d.bas, P = d.pad; T.sol = T.sag = T.ileri = T.geri = T.el = 0; G.gaz = 0; G.fren = G.tut = G.el = false; b.el = b.devam = b.cik = false;
   d.kod.clear(); d.elSet.clear(); P.teker.id = P.gaz.id = P.fren.id = null; P.teker.a = null; d.elb.classList.remove('on');
 }
+// Dokunmatikte basılı ne varsa bırakılır. Puan kartı açılınca kumandalar gizlenir: "PARK ET"e basan parmağın kalktığı düğmeye bildirilmez, el freni sonraki bölümde çekili kalırdı.
+function prkPadSil(d) { const G = d.gir, P = d.pad; G.gaz = 0; G.fren = G.tut = G.el = false; d.elSet.clear(); P.teker.id = P.gaz.id = P.fren.id = null; P.teker.a = null; d.elb.classList.remove('on'); }
 function prkDurakla(d) { // sekme gizlendi, sayfa kapanıyor ya da telefon çevrildi
   prkElSil(d); if (d.durdu) return; d.durdu = true;
   if (typeof engineSound === 'function') engineSound(0);                                           // gizli sekmede kare gelmez: motor burada susar
@@ -406,6 +409,7 @@ function prkTemasYer(s, c, o) {
 function prkBolumBitir(d, neden) {
   const B = d.B; d.bitis = neden; d.olc = prkOlc(B, d.sek, d); d.pu = prkPuan(d.olc, d.t, B.par, d.ceza); d.sonuc.push(d.pu.puan);
   d.kayit.push({ no: d.bolum, puan: d.pu.puan, p: d.pu.p, ters: d.pu.ters, tam: d.pu.tam, olc: d.olc, t: d.t, temas: d.temas, ceza: d.ceza, bitis: neden });
+  prkPadSil(d);
   d.kart = prkKartYap(d); d.kartAcik = 0; d.kartTop = false;
   d.v = 0; d.fren = false; d.faz = 'kart'; d.ft = 0; d.uyari = d.ipucuT = d.bipT = 0;             // park edildi: el freni çekili, ayak frende değil (fren lambası söner)
   prkOlayEkle(d, { ad: neden, puan: d.pu.puan });
