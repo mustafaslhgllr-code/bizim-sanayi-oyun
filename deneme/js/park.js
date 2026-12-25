@@ -1093,7 +1093,7 @@ let prk3 = null;
 async function park3dAc(d) {
   if (window.PRK_KUS) { d.uc = 2; return; }                                                        // sınamalar kuşbakışını ister
   try {
-    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=2'); await m.hazirla(d.car, d.sek, 'park', d);
+    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=3'); await m.hazirla(d.car, d.sek, 'park', d);
     if (prk !== d || d.uc) return;
     prk3 = m; m.bagla(d.el, 'park'); const son = d.el.querySelector('.prk-cik'); d.ick = [0, 1, 2].map(() => { const c = document.createElement('canvas'); d.el.insertBefore(c, son); return c; });
     d.el.classList.add('kokpit'); d.aynaHepsi = true; d.uc = 1; d.ft = 0; d.son = null;

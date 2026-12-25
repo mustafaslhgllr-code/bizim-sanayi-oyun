@@ -79,6 +79,25 @@ function driftKur() {
 }
 function sok(o) { o.traverse(e => { if (e.geometry) e.geometry.dispose(); for (const m of [].concat(e.material || [])) { for (const k in m) if (m[k] && m[k].isTexture && k !== 'envMap') m[k].dispose(); m.dispose(); } }); }
 
+// Kaputun bittiği yer (önden, boyun oranı; modellerin orta kesitinden ölçüldü). İçeriden bakarken araba buradan kesilir, arkasını torpido üstü örter: kaputun içi ve kesik ucu görünmez.
+const KAPUT = { broadway: .232, vosvos: .332, disko: .332, murat: .27, r12: .277, clio: .26, i20: .21, leon: .251, audi: .243, merco: .267, bmw: .268, f458: .228, bugatti: .176, g63: .267, amggt: .384, mclaren: .21, lambo: .141 };
+// a: gövde (tabanı 0'da, ortalı, burnu +z). Kesitin üst çizgisi kaputun eğrisini verir; torpido üstü o eğriden başlayıp sürücünün arkasına uzanır.
+function torpido(a, sz, zk) {
+  const N = 64, ust = new Float32Array(N + 1), P = [], X = i => (i / N - .5) * sz.x, A = new V3(), B = new V3(), C = new V3(), u = [A, B, C]; a.updateMatrixWorld(true);
+  a.traverse(e => { if (!e.isMesh || [].concat(e.material)[0].transparent) return; const p = e.geometry.attributes.position, I = e.geometry.index, n = I ? I.count : p.count;
+    for (let i = 0; i < n; i += 3) { for (let j = 0; j < 3; j++) u[j].fromBufferAttribute(p, I ? I.getX(i + j) : i + j).applyMatrix4(e.matrixWorld); if ((A.z > zk) === (B.z > zk) && (B.z > zk) === (C.z > zk)) continue; P.length = 0;
+      for (let j = 0; j < 3; j++) { const q = u[j], w = u[(j + 1) % 3]; if ((q.z > zk) !== (w.z > zk)) { const t = (zk - q.z) / (w.z - q.z); P.push(q.x + (w.x - q.x) * t, q.y + (w.y - q.y) * t); } }
+      let [x0, y0, x1, y1] = P; if (x0 > x1) [x0, y0, x1, y1] = [x1, y1, x0, y0]; for (let k = Math.max(0, Math.ceil((x0 / sz.x + .5) * N)); k <= Math.min(N, Math.floor((x1 / sz.x + .5) * N)); k++) ust[k] = Math.max(ust[k], x1 > x0 ? y0 + (y1 - y0) * (X(k) - x0) / (x1 - x0) : Math.max(y0, y1)); } });
+  const sinir = Math.max(...ust) * .6; let s0 = 0, s1 = N; while (s0 < N / 2 && ust[s0] < sinir) s0++; while (s1 > N / 2 && ust[s1] < sinir) s1--; const cik = (i, y) => ust[i] > Math.max(ust[i + y * 3], ust[i + y * 6]) + .03; for (let t = 0; t < 8; t++) { if (cik(s0, 1)) s0++; if (cik(s1, -1)) s1--; } // dıştaki ayna ayağı, çamurluk çıkıntısı
+  const y = []; for (let i = s0; i <= s1; i++) y.push(Math.max(ust[i], ust[Math.max(s0, i - 1)], ust[Math.min(s1, i + 1)])); const M = y.length; if (M < 8) return null; const zar = y.map((q, i) => { let m = q; for (let a = 0; a < i; a++) for (let b = i + 1; b < M; b++) m = Math.max(m, y[a] + (y[b] - y[a]) * (i - a) / (b - a)); return Math.min(m, q + .06); }); zar.forEach((q, i) => { y[i] = q; }); const orta = y[M >> 1]; // çizgi aralığı, ızgara boşluğu ve çukurlar kapanır
+  const nok = [], renk = [], ind = [], halka = [[0, 0, '#0c0d12'], [.05, .15, '#262934'], [.4, 1, '#1b1d26'], [3, 1, '#15161e']].map(([d, k, c]) => [d, k, new THREE.Color(c)]);
+  for (const [d, k, c] of halka) for (let i = 0; i < M; i++) { const h = Math.min(orta, y[i] + .05); nok.push(X(s0 + i), y[i] + .004 + (h - y[i]) * k, zk - d); renk.push(c.r, c.g, c.b); }
+  for (let j = 0; j < halka.length - 1; j++) for (let i = 0; i < M - 1; i++) { const q = j * M + i; ind.push(q, q + 1, q + M, q + 1, q + M + 1, q + M); }
+  const t = nok.length / 3; for (let j = 0; j < halka.length; j++) for (const i of [0, M - 1]) { const q = (j * M + i) * 3; nok.push(nok[q], 0, nok[q + 2]); renk.push(.008, .009, .013); } // kapı içi
+  for (let j = 0; j < halka.length - 1; j++) for (const [b, i] of [[0, 0], [1, M - 1]]) { const q = j * M + i, w = t + j * 2 + b; ind.push(q, q + M, w, q + M, w + 2, w); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(nok, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(renk, 3)); g.setIndex(ind); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: 2, toneMapped: false, fog: false }));
+}
+
 let istek = 0; // üst üste yarış açılırsa yalnız son istenen araba sahneye girer
 export async function hazirla(car, sek, tur = 'drift', d) {
   const no = ++istek;
@@ -90,10 +109,11 @@ export async function hazirla(car, sek, tur = 'drift', d) {
   let a; if (key === 'f458') { a = await (await import('./studyo.js?v=85')).ferrari(); paintCar(a, renk); } else { a = await prepCar(key, true); paintCar(a, renk); }
   if (no !== istek || !D) { sok(a); return; }
   const U = a.userData.U; Object.assign(U, { uK: { value: car.stripe ? 1 : 0 }, uSC: { value: new THREE.Color(STRIPES[car.stripe || 0] || '#fff') }, uA: { value: null }, uB: { value: null }, uWv: { value: new THREE.Vector2(1, 1) } }); layerCar(a)(renk, 'asil', !!car.stripe);
-  const b = new THREE.Box3().setFromObject(a), z = b.getSize(new V3()), k = (sek.x1 - sek.x0) / z.z, G = new THREE.Group(); a.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); G.add(a); G.scale.setScalar(k); z.multiplyScalar(k);
+  const b = new THREE.Box3().setFromObject(a), z = b.getSize(new V3()), k = (sek.x1 - sek.x0) / z.z, G = new THREE.Group(); a.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); G.add(a); const kap = KAPUT[key] || .27, on = torpido(a, z, z.z * (.5 - kap)); G.scale.setScalar(k); z.multiplyScalar(k);
   a.traverse(e => { if (!e.isMesh) return; e.castShadow = false; e.receiveShadow = false; for (const m of [].concat(e.material)) { m.clippingPlanes = [D.duz]; m.needsUpdate = true; } });
+  if (on) { on.visible = false; G.add(on); }
   await alan; if (no !== istek || !D) { sok(a); return; }
-  D.s.add(G); D.araba = { G, sz: z }; D.anahtar = anahtar;
+  D.s.add(G); D.araba = { G, sz: z, on, kes: z.z * (.5 - kap) }; D.anahtar = anahtar;
 }
 // Çizim katmanını oyuna bağla. yer: { dikiz, sol, sag } ekran kutuları [x, y, w, h] (px), kap: tuvalin en büyük piksel oranı
 export function bagla(kutu, tur = 'drift') {
@@ -131,8 +151,8 @@ export function ciz(d, w, h, yer, ham) {
   if (hepsi || tur === 2) cek('sag', 30, Lb * .17, Wd / 2 + .22, 1, -8, Wd / 2 + 1, .35, true);
   // sürücünün gözü: kayarken baş biraz gidiş yönüne döner, sarsıntıda titrer
   const pr = D.tur === 'park', hiz = pr ? 0 : Math.hypot(d.vx, d.vy), vf = pr ? 0 : d.vx * co + d.vy * si, vl = pr ? 0 : -d.vx * si + d.vy * co, hedef = hiz > 3 && vf > 0 ? sik(Math.atan2(vl, vf) * .55, -.42, .42) : 0; D.kayma += (hedef - D.kayma) * .09;
-  const kes = (isFinite(sek.cam) ? sek.cam : sek.cb + .5) - or + .12; araba.G.visible = true; kesme(kes, 1); const y = sik(araba.sz.y * .87, .98, 1.5), sr = d.sars ? (Math.random() - .5) * d.sars * .12 : 0, k = D.kayma;
+  const kes = araba.kes; araba.G.visible = true; if (araba.on) araba.on.visible = true; kesme(kes, 1); const y = sik(araba.sz.y * .87, .98, 1.5), sr = d.sars ? (Math.random() - .5) * d.sars * .12 : 0, k = D.kayma;
   P(Math.min(Lb * .04, kes - .75), -Wd * .17, y + sr, cam.position); cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(d.th + k) * 14, y - 2.35 + sr * 8, cam.position.z + Math.sin(d.th + k) * 14); cam.rotateZ(sik(-vl * .006, -.035, .035));
-  D.dm.uniforms.olcek.value = h * dpr / 2 / Math.tan(cam.fov * Math.PI / 360); R.render(s, cam);
+  D.dm.uniforms.olcek.value = h * dpr / 2 / Math.tan(cam.fov * Math.PI / 360); R.render(s, cam); if (araba.on) araba.on.visible = false; // aynalarda torpido yok
   for (const ad in D.ayna) { const e = D.ayna[ad].kare; e.visible = !!yer[ad]; if (!yer[ad]) continue; const [X, Y, W2, H2] = yer[ad]; e.scale.set(W2, H2, 1); e.position.set(X + W2 / 2, h - Y - H2 / 2, 0); } R.autoClear = false; R.render(D.us, D.uk); R.autoClear = true; d.ucgen = R.info.render.triangles;
 }

@@ -49,7 +49,7 @@ function driftBaslat(idx, r, car) {
 let drf3 = null;
 async function drift3dAc(d) {
   try {
-    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=2'); await m.hazirla(d.car, d.sek);
+    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=3'); await m.hazirla(d.car, d.sek);
     if (drf !== d || d.uc) return; // oyun kapandı ya da kuşbakışı başladı
     drf3 = m; m.bagla(d.el); d.kok = document.createElement('canvas'); d.el.insertBefore(d.kok, d.cv); d.el.classList.add('kokpit'); d.aynaHepsi = true; d.uc = 1; d.t = 0; d.son = performance.now();
   } catch (e) { console.warn('3D sürüş açılamadı', e); if (!d.uc) d.uc = 2, d.t = 0; }
