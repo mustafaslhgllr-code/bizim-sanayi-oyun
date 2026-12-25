@@ -66,7 +66,46 @@ export async function ciz(cv, w, h, tur, o) {
   // kendi araban, farlar ve kamera
   const cx = o.x + Math.cos(o.th) * (o.sek.x0 + o.sek.x1) / 2, cy = o.y + Math.sin(o.th) * (o.sek.x0 + o.sek.x1) / 2, ben = await araba(o.m, o.c, cx, cy, o.th, o.sek);
   const f = [Math.cos(o.th), Math.sin(o.th)]; for (const yn of [-1, 1]) { const l = new THREE.SpotLight('#fff0c8', 160, 32, .42, .7, 1.4), bx = cx + f[0] * ben.sz.z * .47 - f[1] * yn * ben.sz.x * .36, bz = cy + f[1] * ben.sz.z * .47 + f[0] * yn * ben.sz.x * .36; l.position.set(bx, .65, bz); l.target.position.set(bx + f[0] * 12, -.3, bz + f[1] * 12); s.add(l, l.target); }
-  if (o.geri) for (const yn of [-1, 1]) { const l = new THREE.PointLight('#ff4a3a', 3, 5); l.position.set(cx - f[0] * (ben.sz.z / 2 + .3) - f[1] * yn * .6, .6, cy - f[1] * (ben.sz.z / 2 + .3) + f[0] * yn * .6); s.add(l); }
+  if (o.geri) for (const yn of [-1, 1]) { const l = new THREE.PointLight('#ffe9d8', 2.5, 6); l.position.set(cx - f[0] * (ben.sz.z / 2 + .3) - f[1] * yn * .6, .6, cy - f[1] * (ben.sz.z / 2 + .3) + f[0] * yn * .6); s.add(l); }
+  // içeriden: sürücünün gözü, dikiz aynası, yan aynalar ve geri görüş kamerası. Kaput gerçek arabanın kaputu; ön camın gerisi kesilir.
+  if (o.ic) {
+    const co = f[0], si = f[1], L = ben.sz.z, Wd = ben.sz.x, nokta = (ileri, sag, yuk) => new THREE.Vector3(cx + co * ileri - si * sag, yuk, cy + si * ileri + co * sag), out = {};
+    R.setPixelRatio(1);
+    const cek = (W, H, fov, goz, hedef, ayna) => { const c = new THREE.PerspectiveCamera(fov, W / H, .08, 500); c.position.copy(goz); c.lookAt(hedef); R.setSize(W * 2, H * 2, false); R.render(s, c); const t = document.createElement('canvas'); t.width = W * 2; t.height = H * 2; const g = t.getContext('2d'); if (ayna) { g.translate(W * 2, 0); g.scale(-1, 1); } g.drawImage(cv, 0, 0); return t; };
+    ben.G.visible = false; out.dikiz = cek(210, 58, 17, nokta(-L * .3, 0, 1.3), nokta(-12, 0, .55), true);
+    if (o.geri) out.kamera = cek(230, 136, 78, nokta(-L / 2 - .02, 0, 1.0), nokta(-L / 2 - 2.6, 0, 0), true);
+    ben.G.visible = true; out.sol = cek(84, 52, 30, nokta(L * .17, -Wd * .5 - .22, 1.0), nokta(-8, -Wd * .5 - 1.0, .35), true); out.sag = cek(84, 52, 30, nokta(L * .17, Wd * .5 + .22, 1.0), nokta(-8, Wd * .5 + 1.0, .35), true);
+    R.localClippingEnabled = true; const duz = new THREE.Plane(new THREE.Vector3(co, 0, si), -(co * nokta(L * .2, 0, 0).x + si * nokta(L * .2, 0, 0).z)); ben.G.traverse(e => { if (e.isMesh) for (const m of [].concat(e.material)) { m.clippingPlanes = [duz]; m.needsUpdate = true; } });
+    out.on = cek(w, h, o.fov || 62, nokta(L * .04, -.3, 1.24), nokta(14, -.3 + (o.bak || 0), -1.15)); cv.remove(); return out;
+  }
   const K = o.kam, a = K.a, cam = new THREE.PerspectiveCamera(K.fov, w / h, .1, 500); cam.position.set(cx - Math.cos(a) * K.geri, K.yuk, cy - Math.sin(a) * K.geri); cam.lookAt(cx + Math.cos(a) * K.ileri, K.by, cy + Math.sin(a) * K.ileri);
   R.render(s, cam); return { ucgen: R.info.render.triangles, cagri: R.info.render.calls };
+}
+
+// Kokpit: ön cam çerçevesi, aynalar, gösterge paneli. Direksiyon oyunun kendi simididir (sol altta, sürücü yeri).
+export function kokpit(cv, w, h, R, v) {
+  cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.scale(2, 2); g.drawImage(R.on, 0, 0, w, h);
+  const yol = (fn, d, c, lw) => { g.beginPath(); fn(); if (d) { g.fillStyle = d; g.fill(); } if (c) { g.strokeStyle = c; g.lineWidth = lw || 1; g.stroke(); } }, lg = (y0, y1, ...r) => { const f = g.createLinearGradient(0, y0, 0, y1); r.forEach(([a, c]) => f.addColorStop(a, c)); return f; }, yaz = (t, x, y, px, c, a = 'center') => { g.font = `900 ${px}px "Segoe UI", Arial`; g.textAlign = a; g.fillStyle = c; g.fillText(t, x, y); };
+  // camda hafif yansıma
+  yol(() => { g.moveTo(560, 0); g.lineTo(640, 0); g.lineTo(520, 240); g.lineTo(420, 240); }, 'rgba(255,255,255,.035)');
+  // tavan ve ön cam direkleri
+  const dir = lg(0, 240, [0, '#2a2c36'], [1, '#17181f']);
+  yol(() => { g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 9); g.quadraticCurveTo(w / 2, 19, 0, 9); g.closePath(); }, '#1b1d25', '#3a3d4b');
+  for (const m of [0, 1]) { g.save(); if (m) { g.translate(w, 0); g.scale(-1, 1); } yol(() => { g.moveTo(74, 0); g.lineTo(100, 0); g.quadraticCurveTo(56, 110, 26, 250); g.lineTo(-6, 250); g.quadraticCurveTo(34, 110, 74, 0); }, dir, 'rgba(255,255,255,.1)'); g.restore(); }
+  // aynalar
+  const ayna = (im, x, y, W, H, r) => { yol(() => g.roundRect(x - 5, y - 5, W + 10, H + 10, r + 4), lg(y - 5, y + H + 5, [0, '#343743'], [1, '#101117']), '#4a4e5e'); g.save(); g.beginPath(); g.roundRect(x, y, W, H, r); g.clip(); g.drawImage(im, x, y, W, H); g.fillStyle = 'rgba(150,180,230,.06)'; g.fillRect(x, y, W, H); g.restore(); yol(() => g.roundRect(x, y, W, H, r), null, 'rgba(0,0,0,.6)', 1.5); };
+  yol(() => g.roundRect(w / 2 - 7, 0, 14, 18, 3), '#15161c'); ayna(R.dikiz, w / 2 - 105, 16, 210, 58, 12); ayna(R.sol, 8, 134, 84, 52, 9); ayna(R.sag, w - 92, v.park ? 74 : 134, 84, 52, 9);
+  // torpido
+  const ust = () => { g.moveTo(0, h); g.lineTo(0, 240); g.quadraticCurveTo(90, 226, 176, 226); g.quadraticCurveTo(190, 198, 232, 196); g.lineTo(388, 196); g.quadraticCurveTo(428, 198, 440, 226); g.quadraticCurveTo(640, 224, w, 240); g.lineTo(w, h); g.closePath(); };
+  yol(ust, lg(196, h, [0, '#3b3e4c'], [.16, '#262832'], [.55, '#1c1e27'], [1, '#101117']), 'rgba(255,255,255,.16)', 1.5);
+  g.save(); g.beginPath(); ust(); g.clip(); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .035})`; g.fillRect(Math.random() * w, 196 + Math.random() * 180, 1, 1); } g.setLineDash([5, 4]); yol(() => { g.moveTo(446, 238); g.quadraticCurveTo(640, 236, w, 252); }, null, 'rgba(255,198,41,.4)', 1.2); g.setLineDash([]); g.restore();
+  // göstergeler
+  yol(() => g.roundRect(192, 206, 236, 104, 34), lg(206, 310, [0, '#07080c'], [1, '#14161e']), '#454959', 2);
+  const saat = (x, y, r, max, adim, deger, kirmizi, birim, buyuk) => { yol(() => g.arc(x, y, r, 0, 7), '#0b0d14', '#6a7086', 1.5); const A = t => (.75 + 1.5 * t) * Math.PI; if (kirmizi < 1) yol(() => g.arc(x, y, r - 4, A(kirmizi), A(1)), null, '#e4432f', 4);
+    for (let i = 0; i <= max; i += adim / 2) { const a = A(i / max), b = i % adim === 0; yol(() => { g.moveTo(x + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)); g.lineTo(x + Math.cos(a) * (r - (b ? 9 : 6)), y + Math.sin(a) * (r - (b ? 9 : 6))); }, null, '#e8ecf8', b ? 1.6 : .8); if (b) yaz(String(i), x + Math.cos(a) * (r - 15.5), y + Math.sin(a) * (r - 15.5) + 2.5, 7, '#cfd6ee'); }
+    yaz(buyuk, x, y + 27, 14, '#fff'); yaz(birim, x, y + 36, 6.5, '#9aa3c2'); const a = A(deger / max); yol(() => { g.moveTo(x - Math.cos(a) * 7, y - Math.sin(a) * 7); g.lineTo(x + Math.cos(a) * (r - 9), y + Math.sin(a) * (r - 9)); }, null, '#ff5a3a', 2.4); yol(() => g.arc(x, y, 4.5, 0, 7), '#2a2d38', '#777d92'); };
+  saat(246, 258, 46, 200, 40, v.hiz, 1, 'km/s', String(v.hiz)); saat(374, 258, 46, 8, 1, v.devir, .8, 'x1000', v.vites); for (const [i, c, a] of [[0, '#6fdc7a', .25], [1, '#ffc629', v.park ? .2 : 1], [2, '#ff4a3a', .25]]) { g.globalAlpha = a; yol(() => g.arc(310, 236 + i * 20, 4.5, 0, 7), c); g.globalAlpha = 1; }
+  // orta ekran: drift'te süre, parkta geri görüş kamerası
+  if (R.kamera) { const x = 440, y = 162, W = 186, H = 110; yol(() => g.roundRect(x - 7, y - 7, W + 14, H + 14, 10), '#0b0c11', '#565b6e', 2); g.save(); g.beginPath(); g.roundRect(x, y, W, H, 5); g.clip(); g.drawImage(R.kamera, x, y, W, H); g.restore(); yol(() => g.roundRect(x + 5, y + 5, 78, 15, 4), 'rgba(0,0,0,.6)'); yaz('● GERİ KAMERA', x + 44, y + 16, 9, '#ff8a7a'); }
+  else { yol(() => g.roundRect(444, 246, 82, 44, 7), '#07090f', '#4b5064', 1.5); yaz('SÜRE', 485, 258, 7.5, '#7f89ad'); yaz(v.sure, 485, 282, 23, '#7dffb0'); }
 }
