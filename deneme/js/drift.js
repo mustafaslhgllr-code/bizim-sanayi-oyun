@@ -1,7 +1,7 @@
 'use strict';
 // Drift: sanayinin boş otoparkında kuşbakışı gerçek sürüş. Direksiyon, gaz, fren, el freni.
 // Arabanın arkası gerçekten kayar; ne kadar yan ve hızlı gidersen o kadar puan. Varillere yakın geçiş bonus verir.
-const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 180 };
+const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 270, YUM: 1.2 };
 const DRF_VARIL = [[26, 35], [50, 18], [50, 52], [78, 35], [96, 14], [96, 56], [12, 12], [12, 58]];
 const DRF_KONI = [[38, 26], [38, 44], [64, 26], [64, 44], [50, 35], [87, 24], [87, 46], [20, 24], [20, 46], [70, 10], [70, 60], [32, 8], [32, 62]];
 let drf = null;
@@ -57,7 +57,7 @@ function driftSeriKir(neden) { const d = drf; if (d.seri > 0 || d.kay) { if (d.s
 function driftBanka() { const d = drf; if (d.seri > 0) { const p = Math.round(d.seri); d.puan += p; d.enIyi = Math.max(d.enIyi, p); d.seriSay++; if (p >= 150) { driftYazi('+' + p, '#6fdc7a', p > 600); if (typeof sfx === 'function') sfx(p > 600 ? 'perfect' : 'coin'); } } d.seri = 0; d.seriT = 0; d.carpan = 1; d.klip = 0; }
 
 function driftAdim(dt) {
-  const d = drf, T = d.tus, hedef = Math.max(-1, Math.min(1, (T.sag ? 1 : 0) - (T.sol ? 1 : 0) + d.sim.dir));
+  const d = drf, T = d.tus, hedef = Math.max(-1, Math.min(1, (T.sag ? 1 : 0) - (T.sol ? 1 : 0) + Math.sign(d.sim.dir) * Math.abs(d.sim.dir) ** DRF.YUM)); // YUM: küçük çevirmeler daha yumuşak
   d.st += (hedef - d.st) * Math.min(1, dt * 7);
   const fx = Math.cos(d.th), fy = Math.sin(d.th), rx = -fy, ry = fx;
   let vf = d.vx * fx + d.vy * fy, vl = d.vx * rx + d.vy * ry; const hiz = Math.hypot(d.vx, d.vy);
