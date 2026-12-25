@@ -53,7 +53,7 @@ const prkSar = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Mat
 function prkSek(mk) {
   const m = MODELS[mk], xs = m.body.map(p => p[0]), ys = m.body.map(p => p[1]), top = Math.max(...ys), cati = m.body.filter(p => p[1] > top * .9).map(p => p[0]);
   const K = PRK.K, x0 = Math.min(...xs) * K, x1 = Math.max(...xs) * K, tek = m.wheels.map(w => w * K), L = tek[1] - tek[0];
-  return { mk, x0, x1, hw: m.W * .72, tek, ca: Math.min(...cati) * K, cb: Math.max(...cati) * K, L, hl: (x1 - x0) / 2, cx: (x0 + x1) / 2, R: L / Math.tan(PRK.DMAX), br: tek[0] - x0, lf: x1 - tek[0] };
+  return { mk, x0, x1, hw: m.W * .72, tek, ca: Math.min(...cati) * K, cb: Math.max(...cati) * K, L, hl: (x1 - x0) / 2, cx: (x0 + x1) / 2, cam: Math.min(...m.body.filter(p => p[0] > Math.max(...cati) && p[1] < top * .75 && p[1] > top * .3).map(p => p[0])) * K, R: L / Math.tan(PRK.DMAX), br: tek[0] - x0, lf: x1 - tek[0] };
 }
 
 /* ---- geometri: katı cisimler yuvarlak köşeli kutulardır; iç çokgen = kutunun r kadar küçültülmüşü; mesafe = çokgen mesafesi - rA - rB ---- */
@@ -217,9 +217,9 @@ function parkBaslat(idx, r, car) {
     g: cv.getContext('2d', { alpha: false }), elb: sec('.prk-el'), cikb: sec('.prk-cik'), devb: sec('.prk-devam'), tekI: sec('.prk-tek svg'), vitE: sec('.prk-vit'), gazE: sec('.prk-gaz'), frenE: sec('.prk-fren'),
     kod: new Set(), elSet: new Set(), pad: { teker: { id: null, a: null }, gaz: { id: null }, fren: { id: null } }, yut: false,
     yan: typeof yanMi === 'function' && yanMi(), dz: null, duzenKirli: false, zemin: null, son: null, kare: 0,
-    hafif: false, hafifSabit: false, hq: { n: 0, a: 0, c: 0 }, cizHata: false,
+    hafif: false, uc: 0, bekle: 0, ham: 0, aynaHepsi: false, kil3: null, IK: null, hafifSabit: false, hq: { n: 0, a: 0, c: 0 }, cizHata: false,
   };
-  prkDuzen(d); prkKur(d, 1);
+  prkDuzen(d); prkKur(d, 1); park3dAc(d);
 
   // Dinleyiciler katmanın üstünde: oyun bitince katmanla birlikte giderler. (Klavye ve pencere dinleyicileri dosyanın sonunda, oyun yokken etkisizdir.)
   const yer = e => { const q = el.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top, q.width || 1]; };
@@ -461,6 +461,7 @@ function prkKayipYazi(k) { // "en çok kayıp: 7 cm sağda (−9)"
 function parkKare(now) {
   const d = prk; if (!d) return;
   const ham = d.son === null ? 0 : now - d.son, dt = ham > 0 ? Math.min(.05, ham / 1000) : 0; d.son = now; d.kare++;
+  d.ham = ham; if (!d.uc) { d.bekle += dt; if (d.faz === 'giris') d.ft = 0; if (d.bekle > 15) d.uc = 2; } // 3D yükleniyor: giriş afişi bekler; gelmezse eski kuşbakışı
   if (!d.durdu) for (let i = 0; i < PRK.ALT && prk === d; i++) parkAdim(dt / PRK.ALT);
   if (prk !== d) return;                                                                          // oyun bu karede bitti: katman kalktı
   if (d.olay.length) for (const o of d.olay.splice(0)) { if (d.olayIz.length < 600) d.olayIz.push(o.ad + (o.carpma ? ':carpma' : '')); prkOlay(d, o); }
@@ -534,6 +535,7 @@ function parkBitir(yarida) {
   const d = prk; if (!d) return;
   prk = null;
   if (typeof engineSound === 'function') engineSound(0);
+  if (d.uc === 1 && prk3) prk3.birak(); d.uc = d.uc || 2;
   d.el.remove();
   const sonuc = d.sonuc.slice(0, 3); while (sonuc.length < 3) sonuc.push(0);
   const toplam = sonuc[0] + sonuc[1] + sonuc[2];
@@ -834,7 +836,8 @@ function prkGorus(d, z, zm, s) {
 
 /* ---- kare ---- */
 function parkCiz(now) {
-  const d = prk; if (!d) return; const z = prkDuzen(d), g = d.g, K = d.kam, B = d.B, s = K.s, dpr = z.dpr;
+  if (!prk) return; if (prk.uc === 1) { try { if (prk3.kayipMi()) throw new Error('ekran kartı bağlantısı koptu'); prkIc(prk, now); return; } catch (e) { park3dKapat(prk, e); } }
+  const d = prk, z = prkDuzen(d), g = d.g, K = d.kam, B = d.B, s = K.s, dpr = z.dpr;
   const sars = d.sars > 0 ? d.sars / .15 * 4 : 0, ox = sars ? Math.sin(d.sars * 157) * sars : 0, oy = sars ? Math.cos(d.sars * 211) * sars : 0; // çarpma sarsıntısı: 4 px, 0,15 sn, rastgele değil
   const tx = K.cx + ox - B.kam.x * s, ty = K.cy + oy - B.kam.y * s, dunya = () => g.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);  // ekran = (tx + x*s, ty + y*s)
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -894,12 +897,15 @@ function prkHedefCiz(g, d, now) {
 // Kılavuz çizgileri: geri viteste arka köşelerden 4 m (0,5 m'ye kadar kırmızı, 1,5 m'ye kadar sarı, sonra yeşil; 0,5 ve 1,5 m'de içe çentik); ileride ön köşelerden 2,5 m, %25 beyaz
 // Yol, arabanın o yayda ilk değeceği yerde biter (duvarın, arabanın içinden geçmez); orada kısa kırmızı çubuk. Engel yoksa ucunda soluk beyaz çubuk: yeşil kutu tek kalsın.
 // Araba hazırken (kutuda durmuş) çizilmez.
-function prkKilavuzCiz(g, d) {
-  if (d.hazir) return;
+function prkKilHesap(d) {
+  if (d.hazir) return null;
   const sk = d.sek, geri = d.vites < 0, boy = geri ? 4 : 2.5, n = geri ? 16 : 10, [L, R, Z] = prkKilavuz(sk, d.x, d.y, d.th, d.st, geri, boy, n), E = d.B.engel;
   let m = n, a0 = prkAciklik(sk, Z[0][0], Z[0][1], Z[0][2], E, .5).d;                             // m: yolun bittiği adım (kesirli)
   if (a0 < 0) m = 0; else for (let i = 1; i <= n; i++) { const a = prkAciklik(sk, Z[i][0], Z[i][1], Z[i][2], E, .5).d; if (a < 0) { m = i - 1 + (Number.isFinite(a0) ? a0 / (a0 - a) : 1); break; } a0 = a; }
-  if (m < .05) return;
+  return m < .05 ? null : { L, R, m, n, boy, geri };
+}
+function prkKilavuzCiz(g, d, q = prkKilHesap(d)) {
+  if (!q) return; const { L, R, m, n, boy, geri } = q;
   const kes = m < n, ad = boy / n, at = (P, t) => { const i = Math.min(n - 1, Math.floor(t)), f = t - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
   const yol = (P, t0, t1) => { let p = at(P, t0); g.moveTo(p[0], p[1]); for (let i = Math.floor(t0) + 1; i < t1; i++) g.lineTo(P[i][0], P[i][1]); p = at(P, t1); g.lineTo(p[0], p[1]); };
   const uc = [at(L, m), at(R, m)];
@@ -982,7 +988,7 @@ function prkSozX(d, z, tw, py) {
   const yan = o1 < o2 || (o1 === o2 && ax > orta) ? [sol, o1] : [sag, o2];
   return yan[1] < o0 ? yan[0] : orta;
 }
-function prkHudCiz(d, g, z, now) {
+function prkHudCiz(d, g, z, now, IK) { // IK: araç içi yerleşimi (süre ve temas torpidoda durur)
   const { w, h, dok, pay } = z, pc = !dok, P = PRK, B = d.B, ch = pc ? 34 : 30, fp = pc ? 15 : 13, y0 = 8 + pay.st, ty = Math.round(y0 + ch / 2 + fp * .36), hedef = d.r.puan, toplam = d.sonuc.reduce((a, c) => a + c, 0), r = 12;
   const olc = (t, px, k = 900) => { g.font = `${k} ${px}px "Segoe UI", Arial`; return g.measureText(t).width; };
   if (d.faz === 'giris' && d.ft < .3) { g.fillStyle = `rgba(0,0,0,${(1 - d.ft / .3).toFixed(3)})`; g.fillRect(0, 0, w, h); }  // karanlıktan açılış
@@ -992,30 +998,34 @@ function prkHudCiz(d, g, z, now) {
   prkCip(g, xA, y0, wA, ch, r); g.fillStyle = '#ffc629'; g.beginPath(); g.roundRect(xA + 4, y0 + 7, 3, ch - 14, 1.5); g.fill();
   prkYazi(g, tN, xA + 12, ty, fp, '#ffc629'); if (tAd) prkYazi(g, tAd, xA + 12 + wN + ara, ty, fp, '#fff');
   // B: temas (değdiği an kızarır)
+  if (!IK) {
   const tB = `Temas ${d.temas}`, wB = Math.ceil(olc(tB, fp) + 24), xB = xA + wA + 6, taze = d.pop.length > 0 && d.pop[d.pop.length - 1].life > .5;
   prkCip(g, xB, y0, wB, ch, r, taze ? 'rgba(150,26,20,.88)' : 'rgba(11,14,27,.8)', d.temas ? 'rgba(255,138,122,.5)' : 'rgba(255,255,255,.12)'); prkYazi(g, tB, xB + 12, ty, fp, taze ? '#fff' : d.temas ? '#ff8a7a' : '#cfd6ee');
   // C: saat ve çubuğu (par'a kadar yeşil, 2 par'a kadar sarı, sonra gri); son 10 sn kırmızı. Saat ilk gaza kadar soluk.
-  const cw = pc ? 84 : 76, cx = w / 2, par = B.par, son = d.t >= P.LIMIT - 10, bw = cw - 18, bx = Math.round(cx - bw / 2), by = y0 + ch - 7, yar = bw / 2;
+  const cw = pc ? 84 : 76, cx = w / 2, by = y0 + ch - 7, par = B.par, son = d.t >= P.LIMIT - 10, bw = cw - 18, bx = Math.round(cx - bw / 2), yar = bw / 2;
   prkCip(g, cx - cw / 2, y0, cw, ch, r, son ? 'rgba(110,18,14,.88)' : 'rgba(11,14,27,.8)', son ? 'rgba(255,138,122,.55)' : 'rgba(255,255,255,.12)');
   prkYazi(g, prkSaat(d.t), cx, by - (pc ? 5 : 4), pc ? 22 : 20, son ? '#ff8a7a' : d.basladi ? '#fff' : '#9aa3c2', 'center');
   if (d.t < par * 2) { g.fillStyle = 'rgba(111,220,122,.2)'; g.fillRect(bx, by, yar, 3); g.fillStyle = 'rgba(255,198,41,.2)'; g.fillRect(bx + yar, by, yar, 3); g.fillStyle = '#6fdc7a'; g.fillRect(bx, by, yar * Math.min(1, d.t / par), 3); if (d.t > par) { g.fillStyle = '#ffc629'; g.fillRect(bx + yar, by, yar * (d.t / par - 1), 3); } }
   else { g.fillStyle = '#39405e'; g.fillRect(bx, by, bw, 3); }
+  }
+  const by = y0 + ch - 7;
   // D: puan ve hedef; altında üç bölümün şeridi
   const tD = `Sen ${toplam} · ${String(d.r.name).split(' ').pop()} ${hedef}`, wD = Math.ceil(olc(tD, fp) + 24), xD = w - pay.sr - 58 - wD, gec = toplam >= hedef, sw = (wD - 24 - 8) / 3;
   prkCip(g, xD, y0, wD, ch, r, 'rgba(11,14,27,.8)', gec ? 'rgba(111,220,122,.55)' : 'rgba(255,255,255,.12)'); prkYazi(g, tD, xD + 12, ty - 2, fp, gec ? '#6fdc7a' : '#fff');
   for (let i = 0; i < 3; i++) { const sx = xD + 12 + i * (sw + 4), p = d.sonuc[i]; g.fillStyle = p === undefined && i === d.bolum - 1 ? 'rgba(255,255,255,.3)' : '#2c3354'; g.fillRect(sx, by, sw, 3); if (p !== undefined) { g.fillStyle = p >= 85 ? '#6fdc7a' : p >= 50 ? '#ffc629' : '#ff8a7a'; g.fillRect(sx, by, sw * Math.max(.04, p / 100), 3); } }
   // söz satırı (öncelik sırasıyla), koyu hap içinde
   const soz = d.cik > 0 ? ['Çıkmak için bir daha bas', '#ff8a7a', 0] : d.faz !== 'surus' ? null : d.uyari > 0 ? ['Önce yeşil kutuya gir', '#ffc629', 0] : d.hazir ? [pc ? 'Oldu mu? Boşluk\'a bas' : 'Oldu mu? PARK ET\'e bas', '#6fdc7a', 1] : d.ipucuT > 0 ? ['Renkli çizgiler arabanın gideceği yolu gösterir', '#fff', 0] : null;
-  if (soz) { const py = 74 + pay.st, tw = Math.ceil(olc(soz[0], 15, 800) + 30), nb = soz[2] ? .5 + .5 * Math.sin(now / 140) : 0, px = d.faz === 'kart' ? Math.min(w / 2, Math.round((w - pay.sr - 12 - (pc ? 340 : 300)) / 2)) : prkSozX(d, z, tw, py); // kart açıkken kartın solunda ortalanır
+  if (soz) { const py = (IK ? 120 : 74) + pay.st, tw = Math.ceil(olc(soz[0], 15, 800) + 30), nb = soz[2] ? .5 + .5 * Math.sin(now / 140) : 0, px = d.faz === 'kart' ? Math.min(w / 2, Math.round((w - pay.sr - 12 - (pc ? 340 : 300)) / 2)) : IK ? w / 2 : prkSozX(d, z, tw, py); // kart açıkken kartın solunda ortalanır
     prkCip(g, Math.round(px - tw / 2), py - 19, tw, 27, 13.5, 'rgba(11,14,27,.84)', soz[2] ? `rgba(111,220,122,${(.45 + .5 * nb).toFixed(2)})` : d.cik > 0 ? 'rgba(255,138,122,.5)' : 'rgba(255,255,255,.14)'); prkYazi(g, soz[0], px, py, 15, soz[1], 'center', 800); }
-  if (d.faz === 'giris') prkAfisCiz(d, g, z);
-  if (pc && d.bolum === 1 && d.faz !== 'kart' && d.yol < 3) prkLejantCiz(g, z);
+  if (d.faz === 'giris') prkAfisCiz(d, g, z, IK);
+  if (!d.uc) { g.fillStyle = 'rgba(6,8,20,.6)'; g.fillRect(0, 0, w, h); prkYaz(g, 'Araban hazırlanıyor...', w / 2, h * .45, 30, '#ffc629', 'center'); }
+  if (pc && d.bolum === 1 && d.faz !== 'kart' && d.yol < 3) prkLejantCiz(g, z, IK);
   if (d.faz === 'kart') prkKartCiz(d, g, z, now);
   if (d.durdu) { g.fillStyle = 'rgba(6,8,20,.6)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.92)'; for (const x of [-13, 4]) { g.beginPath(); g.roundRect(w / 2 + x, h / 2 - 58, 9, 32, 3); g.fill(); }
     prkYaz(g, pc ? 'Durdu. Devam etmek için bir tuşa bas.' : 'Durdu. Devam etmek için dokun.', w / 2, h / 2, 18, '#fff', 'center', 800); }
 }
 // Giriş afişi: bölümün adı (30 px, PC 40, sarı) h*0,30'da, altında söz; yarı saydam şerit, içeri kayarak gelir, sonda söner
-function prkAfisCiz(d, g, z) {
+function prkAfisCiz(d, g, z, IK) {
   const { w, h, dok } = z, pc = !dok, ft = d.ft, B = d.B, a = Math.min(1, ft / .15, (PRK.GIRIS - ft) / .2); if (a <= 0) return;
   const e = 1 - Math.pow(1 - Math.min(1, ft / .3), 3), p1 = pc ? 40 : 30, p2 = pc ? 18 : 15, ust = pc ? 66 : 50, alt = pc ? 44 : 34, dx = (1 - e) * 60;
   // Pano: yazı kadar geniş, ortada; dokunmatikte simit ile EL FRENİ arasındaki temiz sütunda (kumandaların altına girmez).
@@ -1030,7 +1040,7 @@ function prkAfisCiz(d, g, z) {
       kutu.push(r); } };
     ekle(d.x + sk.cx * Math.cos(d.th), d.y + sk.cx * Math.sin(d.th), d.th, sk.hl, sk.hw, 6); ekle(hd.x, hd.y, hd.th, hd.hl, hd.hw, 4);
     const bos = k => { const y0 = h * k - ust, y1 = h * k + alt; return y0 >= ch + 6 && y1 <= h - 8 && kutu.every(r => x1 < r[0] || x0 > r[2] || y1 < r[1] || y0 > r[3]); };
-    const k = [.3, .27, .33, .24, .36, .21, .39, .42, .45, .48, .51, .54, .57, .6, .63, .66, .69, .72, .75].find(bos);
+    const k = [.3, .27, .33, .24, .36, .21, .39, .42, .45, .48, .51, .54, .57, .6, .63, .66, .69, .72, .75].find(IK ? (q => q === .42) : bos);
     d.afis = { no: d.bolum, h, w, y: Math.round(h * (k || .3)), x0, pw, xm }; }
   const { y, x0, pw, xm } = d.afis;
   g.globalAlpha = a; g.fillStyle = 'rgba(8,10,22,.8)'; g.beginPath(); g.roundRect(x0, y - ust, pw, ust + alt, 14); g.fill();
@@ -1041,8 +1051,8 @@ function prkAfisCiz(d, g, z) {
   g.globalAlpha = 1;
 }
 // PC tuş rehberi: tuş adları küçük tuş kapaklarında
-function prkLejantCiz(g, z) {
-  const { w, h, pay } = z, parca = [['←', '→'], ' direksiyon · ', ['↑'], ' ileri · ', ['↓'], ' geri · ', ['Boşluk'], ' el freni, durunca park · ', ['Esc'], ' çık'], y = h - pay.sb - 25;
+function prkLejantCiz(g, z, IK) {
+  const { w, h, pay } = z, parca = [['←', '→'], ' direksiyon · ', ['↑'], ' ileri · ', ['↓'], ' geri · ', ['Boşluk'], ' el freni, durunca park · ', ['Esc'], ' çık'], y = IK ? IK.ust - 24 : h - pay.sb - 25;
   const en = p => { if (typeof p === 'string') { g.font = '700 13px "Segoe UI", Arial'; return g.measureText(p).width; } g.font = '800 12px "Segoe UI", Arial'; return p.reduce((a, k) => a + Math.max(18, g.measureText(k).width + 10) + 3, -3); };
   const top = parca.reduce((a, p) => a + en(p), 0); let x = Math.round(w / 2 - top / 2);
   prkCip(g, x - 14, y - 15, top + 28, 30, 11, 'rgba(11,14,27,.8)');
@@ -1074,4 +1084,49 @@ function prkKartCiz(d, g, z, now) {
     g.save(); g.translate(sx, y + 2); g.scale(pop, pop); prkYazi(g, String(Math.round(k.puan * oran)), 0, 0, pc ? 30 : 24, k.renk, 'right'); g.restore();
     if (oran >= 1) { prkYazi(g, k.toplam, kx + 16, y + (pc ? 26 : 21), pc ? 14 : 13, '#ffd24a', 'left', 800); prkYazi(g, k.alt, kx + 16, y + (pc ? 47 : 39), pc ? 13 : 12, k.gecti ? '#6fdc7a' : '#cfd6ee', 'left', 700); } }
   g.globalAlpha = 1;
+}
+
+/* ====================== 7. ARAÇ İÇİ 3D GÖRÜNTÜ ====================== */
+// Sahne: model3d/surus3d.js + park3d.js. Torpido ve aynalar drift.js'teki driftKokpit ile çizilir. Oyun mantığı aynıdır; 3D açılamazsa ya da 15 saniyede gelmezse kuşbakışı oynanır.
+// Tuvaller alttan üste: cv (eski kuşbakışı, beklerken), 3D, kokpit (ileri / geri vites: geridekinde kamera ekranı açık), göstergeler.
+let prk3 = null;
+async function park3dAc(d) {
+  if (window.PRK_KUS) { d.uc = 2; return; }                                                        // sınamalar kuşbakışını ister
+  try {
+    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=2'); await m.hazirla(d.car, d.sek, 'park', d);
+    if (prk !== d || d.uc) return;
+    prk3 = m; m.bagla(d.el, 'park'); const son = d.el.querySelector('.prk-cik'); d.ick = [0, 1, 2].map(() => { const c = document.createElement('canvas'); d.el.insertBefore(c, son); return c; });
+    d.el.classList.add('kokpit'); d.aynaHepsi = true; d.uc = 1; d.ft = 0; d.son = null;
+  } catch (e) { console.warn('3D park açılamadı', e); if (!d.uc) d.uc = 2; }
+}
+function park3dKapat(d, hata) { console.warn('3D park durdu', hata); if (prk3) prk3.birak(); if (d.ick) d.ick.forEach(c => c.remove()); d.el.classList.remove('kokpit'); d.uc = 2; }
+function prkIcYer(z) {
+  const { w, h, pay } = z, x0 = pay.sl + PRK.T_SOL + PRK.T_CAP + 26, sag = z.dok ? z.elk.x : w - 20, u = Math.max(.6, Math.min(1.7, h / 375, (sag - 12 - x0) / 240)), ust = h - 169 * u - (u > 1 ? 0 : 20 * (1 - u)), am = Math.min(210, w - 2 * (pay.sl + 170)), ay = Math.min(150, h * .36);
+  const ax = x0 + 248 * u, aw = Math.min(190 * u, (z.dok ? z.vit.x : w) - 14 - ax);                 // geri kamera: göstergelerin sağında, vites kutusunun solunda
+  return { park: 1, no: z.no, w, h, sl: pay.sl, sr: pay.sr, x0, u, ust, arka: [ax, z.dok ? Math.min(ust - 44 * u, (ax + aw + 8 > z.fren.x ? z.fren.y : ax + aw + 8 > z.elk.x ? z.elk.y : h) - 14 - aw * .595) : ust + 22 * u, aw, aw * .595], kus: [x0 + 119 * u, ust + 15 * u, 107 * u, 94 * u], ayna: { dikiz: [(w - am) / 2, 16, am, am * 58 / 210], sol: [pay.sl + 8, ay - 16, 84, 52], sag: [w - pay.sr - 92, z.dok ? Math.min(ay - 16, z.vit.y - 64) : ay - 16, 84, 52] } };
+}
+// Kuşbakışı ekran (360 kamera): eski görüntünün küçüğü. burun: arabanın burnu hep yukarı bakar; değilse sahne düz durur, ortada hedef.
+function prkKus(g, d, [X, Y, W, H], metre, burun, now) {
+  const Z = PRK_Z, B = d.B; if (!d.kusT || d.kusT.no !== B.no) { const c = d.kusT ? d.kusT.cv : document.createElement('canvas'), k = 28; c.width = Z.w * k; c.height = Z.h * k; const q = c.getContext('2d'); q.setTransform(k, 0, 0, k, -Z.x * k, -Z.y * k); prkZeminCiz(q, B); d.kusT = { no: B.no, cv: c }; }
+  const s = W / metre, sk = d.sek, cx = burun ? d.x + sk.cx * Math.cos(d.th) : B.hedef.x, cy = burun ? d.y + sk.cx * Math.sin(d.th) : B.hedef.y - .6;
+  g.save(); g.beginPath(); g.roundRect(X, Y, W, H, 8); g.clip(); g.fillStyle = '#12141b'; g.fillRect(X, Y, W, H); g.translate(X + W / 2, Y + H / 2); g.scale(s, s); if (burun) g.rotate(-d.th - Math.PI / 2); g.translate(-cx, -cy);
+  g.drawImage(d.kusT.cv, Z.x, Z.y, Z.w, Z.h); prkHedefCiz(g, d, now); if (burun) prkKilavuzCiz(g, d, d.kil3);
+  g.save(); g.translate(d.x, d.y); g.rotate(d.th); driftArabaCiz(g, d.car, sk, d.st * PRK.DMAX / .5, d.fren); g.restore(); if (burun) prkSensorCiz(g, d); g.restore();
+}
+function prkIc(d, now) {
+  const z = prkDuzen(d), { w, h, dpr } = z, [k0, k1, cv] = d.ick, W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (!d.IK || d.IK.no !== z.no) { const K = d.IK = prkIcYer(z), [x, y, aw, ah] = K.arka; for (const c of [k0, k1]) { c.width = W; c.height = H; const q = c.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, K); }
+    const q = k1.getContext('2d'); drfYol(q, () => q.roundRect(x - 6, y - 6, aw + 12, ah + 12, 11), '#0b0c11', '#565b6e', 2); q.save(); q.globalCompositeOperation = 'destination-out'; drfYol(q, () => q.roundRect(x, y, aw, ah, 6), '#000'); q.restore();
+    drfYol(q, () => q.roundRect(x + 5, y + 5, 82, 15, 4), 'rgba(0,0,0,.6)'); prkYazi(q, '● GERİ KAMERA', x + 46, y + 16, 9, '#ff8a7a', 'center'); cv.width = W; cv.height = H; }
+  const K = d.IK, geri = d.vites < 0 && d.faz !== 'kart', g = cv.getContext('2d'), goster = geri ? 'block' : 'none'; if (k1.style.display !== goster) { k1.style.display = goster; k0.style.display = geri ? 'none' : 'block'; }
+  d.kil3 = d.faz === 'surus' ? prkKilHesap(d) : null; prk3.ciz(d, w, h, geri ? Object.assign({ arka: K.arka }, K.ayna) : K.ayna, d.ham); d.aynaHepsi = false;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h);
+  g.save(); g.translate(K.x0, K.ust); g.scale(K.u, K.u); const kmh = Math.abs(d.v) * 3.6, a = (.75 + 1.5 * kmh / 60) * Math.PI, c = Math.cos(a), s = Math.sin(a); // hız saati ve lambalar
+  prkYazi(g, String(Math.round(kmh)), 54, 89, 14, '#fff', 'center'); drfYol(g, () => { g.moveTo(54 - c * 7, 62 - s * 7); g.lineTo(54 + c * 37, 62 + s * 37); }, null, '#ff5a3a', 2.4); drfYol(g, () => g.arc(54, 62, 4.5, 0, 7), '#2a2d38', '#777d92');
+  const son = d.t >= PRK.LIMIT - 10, taze = d.pop.length > 0 && d.pop[d.pop.length - 1].life > .5;
+  prkYazi(g, prkSaat(d.t), 75, 153, 23, son ? '#ff7a66' : !d.basladi ? '#6f7aa0' : d.t <= d.B.par ? '#7dffb0' : '#ffd24a', 'center'); prkYazi(g, String(d.temas), 161, 153, 23, taze ? '#ff5a4a' : d.temas ? '#ff9a8a' : '#cfd6ee', 'center'); g.restore();
+  if (d.faz !== 'kart') prkKus(g, d, K.kus, 8.6, true, now);
+  else { const x = z.pay.sl + 14, W2 = w - z.pay.sr - 12 - (z.dok ? 300 : 340) - 14 - x, y = 84 + z.pay.st, H2 = h - z.pay.sb - 16 - y; g.globalAlpha = Math.min(1, d.ft / .25); prkCip(g, x - 4, y - 4, W2 + 8, H2 + 8, 12, '#0b0c11', '#565b6e'); prkKus(g, d, [x, y, W2, H2], Math.max(9, 7.4 * W2 / H2), false, now); g.globalAlpha = 1; } // park bitti: nasıl park ettiğin yukarıdan görünür
+  for (const p of d.pop) { g.globalAlpha = Math.min(1, p.life * 3); prkYaz(g, p.yazi, w / 2, h * .46 - (.9 - p.life) * 30, 24, '#ff8a7a', 'center'); } g.globalAlpha = 1;
+  prkHudCiz(d, g, z, now, K);
 }

@@ -2,19 +2,20 @@
 // "kayip" denemesi: iPhone'un parmak kalkışını (pointerup / pointercancel) oyuna bildirmemesini canlandırır.
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(), hatalar = [], tablo = [];
-  const dene = async (oyun, dik, kayip) => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), hatalar = [], tablo = [];
+  const dene = async (oyun, dik, kayip) => { let r3;
     const cx = await b.newContext({ viewport: dik ? { width: 375, height: 812 } : { width: 812, height: 375 }, hasTouch: true, isMobile: true });
     const p = await cx.newPage(); p.on('pageerror', e => hatalar.push(oyun + ': ' + (e.stack || e.message).slice(0, 300)));
     await p.goto('http://localhost:8348/deneme/index.html'); await p.waitForTimeout(1200);
     await p.evaluate(([o, k]) => { if (k) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(t, e => e.stopImmediatePropagation(), true); S.lvl = 20; const c = S.cars[0]; (o === 'drift' ? driftBaslat : parkBaslat)(0, (o === 'drift' ? DRIFTCI : PARKCI)[0], c); }, [oyun, kayip]);
+    await p.waitForFunction(o => (o === 'drift' ? drf : prk).uc, oyun, { timeout: 40000 }); r3 = await p.evaluate(o => { if (o === 'drift') driftCiz = () => {}; else parkCiz = () => {}; return (o === 'drift' ? drf : prk).uc; }, oyun); // 3D gelince çizimi durdur: burada yalnız kumanda sınanır
     await p.waitForTimeout(oyun === 'drift' ? 3400 : 1500);
     const c = await cx.newCDPSession(p), kut = await p.evaluate(o => { const m = s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }; return o === 'drift' ? { t: m('.drf-tek'), g: m('.drf-gaz') } : { t: m('.prk-tek'), g: m('.prk-gaz') }; }, oyun);
     const ek = ([x, y]) => (dik ? [375 - y, x] : [x, y]), nok = (a, id = 1) => { const [x, y] = ek([kut.t[0] + 60 * Math.cos(a), kut.t[1] + 60 * Math.sin(a)]); return { x, y, id }; }, g = (() => { const [x, y] = ek(kut.g); return { x, y, id: 0 }; })();
     const yolla = (type, touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints });
     const oku = () => p.evaluate(o => (o === 'drift' ? { dir: +drf.sim.dir.toFixed(2), tut: drf.sim.id !== null, gaz: !!drf.tus.gaz } : { dir: +prk.gir.dir.toFixed(2), tut: prk.gir.tut, gaz: !!prk.gir.gaz }), oyun);
     const cevir = async (gaz, a0, a1) => { const e = gaz ? [g] : []; await yolla('touchStart', [...e, nok(a0)]); for (let i = 1; i <= 8; i++) await yolla('touchMove', [...e, nok(a0 + (a1 - a0) * i / 8)]); };
-    const r = { oyun, dik, kayip };
+    const r = { oyun, dik, kayip, uc: r3 };
     await cevir(false, -1.57, 0); r.cevirdi = await oku(); await yolla('touchEnd', []); await p.waitForTimeout(1300); r.birakti = await oku();
     await yolla('touchStart', [g]); await cevir(true, -1.57, 0); r.gazla = await oku(); await yolla('touchEnd', [nok(0)]); await p.waitForTimeout(1300); r.gazBasili = await oku();
     await yolla('touchEnd', []); await p.waitForTimeout(200); r.hepsi = await oku();

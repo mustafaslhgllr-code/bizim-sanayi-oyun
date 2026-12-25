@@ -49,7 +49,7 @@ function driftBaslat(idx, r, car) {
 let drf3 = null;
 async function drift3dAc(d) {
   try {
-    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=1'); await m.hazirla(d.car, d.sek);
+    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=2'); await m.hazirla(d.car, d.sek);
     if (drf !== d || d.uc) return; // oyun kapandı ya da kuşbakışı başladı
     drf3 = m; m.bagla(d.el); d.kok = document.createElement('canvas'); d.el.insertBefore(d.kok, d.cv); d.el.classList.add('kokpit'); d.aynaHepsi = true; d.uc = 1; d.t = 0; d.son = performance.now();
   } catch (e) { console.warn('3D sürüş açılamadı', e); if (!d.uc) d.uc = 2, d.t = 0; }
@@ -234,10 +234,11 @@ function driftKokpit(g, K) {
   g.save(); g.setLineDash([5, 4]); yol(() => { g.moveTo(b + 8, T + ku + 12); g.quadraticCurveTo(b + (w - b) * .5, T + ku + 10, w, T + ku + 24); }, null, 'rgba(255,198,41,.4)', 1.2); g.restore();
   // saatler, süre ve harita ekranı
   g.save(); g.translate(x0, T); g.scale(u, u); yol(() => g.roundRect(0, 10, 236, 104, 34), lg(10, 114, [0, '#07080c'], [1, '#14161e']), '#454959', 2);
-  for (const [x, max, ad, kir, bir] of [[54, 240, 40, 1, 'km/s'], [182, 8, 1, .8, 'x1000']]) { const r = 46, y = 62, A = t => (.75 + 1.5 * t) * Math.PI; yol(() => g.arc(x, y, r, 0, 7), '#0b0d14', '#6a7086', 1.5); if (kir < 1) yol(() => g.arc(x, y, r - 4, A(kir), A(1)), null, '#e4432f', 4);
+  for (const [x, max, ad, kir, bir] of K.park ? [[54, 60, 10, 1, 'km/s']] : [[54, 240, 40, 1, 'km/s'], [182, 8, 1, .8, 'x1000']]) { const r = 46, y = 62, A = t => (.75 + 1.5 * t) * Math.PI; yol(() => g.arc(x, y, r, 0, 7), '#0b0d14', '#6a7086', 1.5); if (kir < 1) yol(() => g.arc(x, y, r - 4, A(kir), A(1)), null, '#e4432f', 4);
     for (let i = 0; i <= max; i += ad / 2) { const q = A(i / max), n = i % ad === 0, c = Math.cos(q), s = Math.sin(q); yol(() => { g.moveTo(x + c * (r - 3), y + s * (r - 3)); g.lineTo(x + c * (r - (n ? 9 : 6)), y + s * (r - (n ? 9 : 6))); }, null, '#e8ecf8', n ? 1.6 : .8); if (n) { g.font = '900 7px "Segoe UI", Arial'; g.textAlign = 'center'; g.fillStyle = '#cfd6ee'; g.fillText(i, x + c * (r - 15.5), y + s * (r - 15.5) + 2.5); } }
     g.font = '900 6.5px "Segoe UI", Arial'; g.fillStyle = '#9aa3c2'; g.fillText(bir, x, y + 36); }
   yol(() => g.roundRect(36, 119, 78, 42, 7), '#07090f', '#4b5064', 1.5); yol(() => g.roundRect(122, 119, 78, 42, 7), '#10141f', '#4b5064', 1.5); g.font = '900 7px "Segoe UI", Arial'; g.textAlign = 'center'; g.fillStyle = '#7f89ad'; g.fillText('SÜRE', 75, 129);
+  if (K.park) { yol(() => g.roundRect(116, 12, 113, 100, 10), '#0b0c11', '#565b6e', 1.5); g.fillStyle = '#7f89ad'; g.fillText('TEMAS', 161, 129); g.restore(); return; } // parkta: devir saati yerine 360 kamera
   g.fillStyle = '#2c3142'; g.fillRect(130, 121.5, 62, 37); g.fillStyle = '#d3513e'; DRF_VARIL.forEach(([x, y]) => { g.beginPath(); g.arc(130 + x / DRF.W * 62, 121.5 + y / DRF.H * 37, 1.7, 0, 7); g.fill(); }); g.restore();
 }
 function driftIc(d, cv, w, h, dpr) {
