@@ -1,0 +1,46 @@
+// Renault 12 Toros: siperlikli dikdörtgen gösterge kutusu, üç yuvarlak saat, geniş göbekli iki kollu direksiyon, gri kumaş döşeme
+import { atolye, kabuk, dikizGovde } from './eski.js';
+const SIM = [.345, .905, .33], EGIM = .42, KUTU = [.345, .955, .625], DIKIZ = [-.01, 1.235, .385];
+export default {
+  goz: [.345, 1.165, -.17], bak: [.18, .985, .8], fov: 58,
+  sil: [[-2, -1, -4, 2, 3, .925]], gizle: (e, ad) => /^cam$/.test(e.userData.k) || !!e.userData.w,
+  ayna: { dikiz: { m: DIKIZ, w: .2, h: .054, don: [-.02, -.12, 0] }, sol: { m: [.84, 1.005, .568], w: .155, h: .09, don: [0, .28, 0] }, sag: { m: [-.84, 1.005, .568], w: .155, h: .09, don: [0, -.28, 0] } },
+  kur({ THREE }) {
+    const A = atolye(THREE), K = A.kume(), { levha, koseli, dort, kesit, cubuk, top, silindir, mal, vinil, resim, ibre } = A;
+    const siyah = vinil('#1f2023'), acik = vinil('#2c2e32', 10, 10, .62), gri = vinil('#4a4c51', 9, 9, .7), hali = vinil('#26272a', 20, 20, 1), krem = vinil('#c4c0b6', 12, 12, .9), krom = mal('#dfe3ea', .18, 1), koyu = mal('#0d0e10', .5);
+    const kumas = mal('#ffffff', .95, 0, { map: A.doku(128, 128, (g, w, h) => { g.fillStyle = '#55585f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = i % 4 ? '#494c53' : '#7d818a'; g.fillRect(i * 8, 0, i % 4 ? 3 : 2, h); } }, 4, 4) });
+    kabuk(A, K, { on: [.93, .955], ust: [.44, 1.315], xa: .64, xu: .565, xk: .645, tavan: 1.365, kemer: .935, mk: gri, mt: krem, md: krem, ms: siyah, mh: hali, mo: kumas, krom, disM: koyu, dis: [.84, 1.005, .568], guneslik: true });
+    dikizGovde(A, K, DIKIZ, .2, .054, koyu, 1.305);
+    K.ekle(kesit([[.99, .92], [.97, .962], [.74, .968], [.655, .945], [.635, .9], [.665, .85], [.7, .83], [.72, .62], [.99, .62]], .025, -.675, .675), siyah);
+    K.ekle(kesit([[.72, .74], [.57, .72], [.565, .7], [.575, .69], [.72, .69]], .006, -.67, .67), siyah); K.ekle(kesit([[.58, .755], [.565, .75], [.562, .7], [.58, .7]], .004, -.66, -.2), siyah); // boydan boya eşya gözü
+    // gösterge kutusu
+    const yz = new THREE.Group(); yz.position.set(...KUTU); yz.rotation.set(0, Math.PI, 0); yz.rotateX(-.2); const Y = A.kume();
+    Y.ekle(levha(koseli([[-.205, -.08], [.205, -.08], [.2, .062], [-.2, .062]], .02), .115, .006, [koseli([[-.19, -.068], [.19, -.068], [.186, .048], [-.186, .048]], .012)]), siyah, 0, 0, -.03); Y.ekle(levha(dort(.386, .126, .01), .01, 0), koyu, 0, -.01, -.03);
+    Y.ekle(levha(koseli([[-.207, .055], [.207, .055], [.2, .078], [-.2, .078]], .01), .15, .006), siyah, 0, 0, -.03);
+    const saat = (x, r, fn) => { Y.ekle(new THREE.TorusGeometry(r + .001, .0024, 8, 40), krom, x, -.01, -.0175); const e = resim(2 * r, 2 * r, 256, 256, g => { g.fillStyle = '#0a0b0d'; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; fn(g); }, { transparent: true }); e.position.set(x, -.01, -.0185); yz.add(e); };
+    const yazi = (g, t, x, y, px, c = '#eceef2') => { g.font = `700 ${px}px Arial`; g.fillStyle = c; g.fillText(t, x, y); }, A0 = -2.25, A1 = 2.25, kadran = (g, n, ara, et, r = 120, px = 22) => { for (let i = 0; i <= n * ara; i++) { const q = A0 + (A1 - A0) * i / n / ara, b = i % ara === 0, c = Math.sin(q), s = -Math.cos(q); g.strokeStyle = '#eceef2'; g.lineWidth = b ? 5 : 2.5; g.beginPath(); g.moveTo(128 + c * r, 128 + s * r); g.lineTo(128 + c * (r - (b ? 17 : 10)), 128 + s * (r - (b ? 17 : 10))); g.stroke(); if (b) yazi(g, et(i / ara), 128 + c * (r - 33), 128 + s * (r - 33), px); } };
+    saat(-.122, .054, g => { kadran(g, 9, 2, i => i * 20); yazi(g, 'km/h', 128, 82, 17); g.fillStyle = '#000'; g.fillRect(82, 168, 92, 26); g.strokeStyle = '#666'; g.strokeRect(82, 168, 92, 26); yazi(g, '071 226', 128, 182, 21); });
+    saat(0, .054, g => { g.lineCap = 'butt'; g.strokeStyle = '#d8402c'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 116, A0 + (A1 - A0) * 6 / 7 - Math.PI / 2, A1 - Math.PI / 2); g.stroke(); kadran(g, 7, 2, i => i, 120, 25); yazi(g, 'x1000', 128, 82, 17); yazi(g, 'dev/dk', 128, 180, 17); });
+    saat(.122, .054, g => { g.strokeStyle = '#4a4e57'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 128); g.lineTo(242, 128); g.stroke(); for (const [y, a, t, k] of [[112, ['C', 'H'], 'SU', -.35], [226, ['0', '1'], 'BENZİN', .3]]) { for (let i = 0; i <= 8; i++) { const q = -1.05 + 2.1 * i / 8, c = Math.sin(q), s = -Math.cos(q); g.strokeStyle = y < 200 ? i > 6 ? '#d8402c' : '#eceef2' : i < 1 ? '#d8402c' : '#eceef2'; g.lineWidth = i % 4 ? 3 : 6; g.beginPath(); g.moveTo(128 + c * 78, y + s * 78); g.lineTo(128 + c * 66, y + s * 66); g.stroke(); } yazi(g, a[0], 52, y - 14, 20); yazi(g, a[1], 204, y - 14, 20); yazi(g, t, 128, y - 26, 14, '#aab'); g.save(); g.translate(128, y); g.rotate(k); g.fillStyle = '#ff7a2e'; g.fillRect(-3, -64, 6, 64); g.restore(); } });
+    const ib = x => { const e = ibre(.043, .0028, '#ff7a2e', .009); e.position.set(x, -.01, -.0165); yz.add(e); Y.ekle(silindir(.0065, .0075, .005), koyu, x, -.01, -.0155); return e; }, hizI = ib(-.122), devI = ib(0);
+    [['#3ec46a', -.061, .033], ['#3d7be0', .061, .033], ['#d8402c', -.061, -.05], ['#e8b23a', .061, -.05]].forEach(([c, x, y]) => Y.ekle(silindir(.0035, .0035, .003, 12), mal(c, .4, 0, { emissive: c, emissiveIntensity: .35 }), x, y, -.017)); yz.add(Y.bitir());
+    // orta: iki kare havalandırma, kalorifer kolları, radyo
+    const O = A.kume(), P = (x, y, z, w, h, pw, ph, fn) => { const e = resim(w, h, pw, ph, fn); e.position.set(x, y, z); e.rotation.y = Math.PI; G.add(e); }, G = new THREE.Group();
+    O.ekle(levha(dort(.25, .24, .014), .07, .006), acik, 0, .79, .672, 0, Math.PI);
+    const izg = (x, y, z, w, h) => { O.ekle(levha(dort(w, h, .008), .014, .003, [dort(w - .014, h - .014, .004)]), koyu, x, y, z, 0, Math.PI); O.ekle(new THREE.BoxGeometry(w - .01, h - .01, .004), koyu, x, y, z); for (let i = 0; i < 6; i++) O.ekle(new THREE.BoxGeometry(w - .014, .003, .012), acik, x, y - h / 2 + .012 + (h - .024) * i / 5, z - .009, .35); O.ekle(new THREE.BoxGeometry(.004, .012, .01), krom, x, y, z - .016); };
+    izg(.062, .872, .596, .108, .062); izg(-.062, .872, .596, .108, .062); izg(.61, .895, .632, .075, .06); izg(-.61, .895, .632, .075, .06);
+    P(0, .803, .5945, .222, .05, 512, 115, (g, w, h) => { g.fillStyle = '#141518'; g.fillRect(0, 0, w, h); g.strokeStyle = '#777c86'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#3d7be0'; g.fillRect(28, 26, 26, 12); g.fillStyle = '#d8402c'; g.fillRect(w - 54, 26, 26, 12); for (const [y, x] of [[32, 300], [80, 190]]) { g.fillStyle = '#000'; g.fillRect(70, y - 4, w - 140, 8); g.fillStyle = '#e8eaee'; g.fillRect(x, y - 13, 20, 26); } });
+    P(0, .737, .5945, .19, .056, 512, 150, (g, w, h) => { g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8b9098'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); for (const x of [52, w - 52]) { g.fillStyle = '#1d1f24'; g.beginPath(); g.arc(x, h / 2, 34, 0, 7); g.fill(); g.strokeStyle = '#b9bdc4'; g.lineWidth = 5; g.stroke(); } g.fillStyle = '#17331f'; g.fillRect(104, 20, w - 208, 40); g.fillStyle = '#9fe8a8'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('88   92   96   100   104', w / 2, 48); g.fillStyle = '#000'; g.fillRect(112, 76, w - 224, 42); g.fillStyle = '#5b5f68'; g.fillRect(120, 94, w - 240, 5); });
+    K.ekle(kesit([[.72, .3], [.72, .6], [.62, .58], [.3, .43], [-.1, .4], [-.1, .3]], .03, -.09, .09), siyah);
+    const KV = new THREE.LatheGeometry([[.055, 0], [.048, .02], [.05, .03], [.034, .05], [.036, .06], [.02, .085], [.011, .1]].map(p => new THREE.Vector2(...p)), 16); O.ekle(KV, koyu, .01, .47, .29, .12); O.ekle(cubuk([.01, .56, .3], [.012, .665, .28], .009, .009, .004), krom); O.ekle(top(.02), koyu, .012, .678, .277);
+    for (const x of [.43, .31, .21]) { O.ekle(cubuk([x, .7, .8], [x, .4, .72], .012, .012, .004), koyu); O.ekle(levha(dort(.055, .06, .008), .012, .003), siyah, x, .38, .7, -.35, Math.PI); }
+    O.ekle(cubuk([.41, .905, .5], [.545, .93, .43], .009, .009, .004), koyu); O.ekle(cubuk([.28, .9, .5], [.145, .93, .43], .009, .009, .004), koyu); for (const x of [.545, .145]) O.ekle(silindir(.007, .007, .03, 12), acik, x, .93, .43, 0, Math.PI / 2);
+    O.ekle(levha(dort(.13, .11, .02), .16, .01), siyah, SIM[0], SIM[1] - .035, SIM[2] + .22, EGIM * .6, Math.PI);
+    // direksiyon: iki yatay kol, geniş yastıklı göbek, baklava amblem
+    const S = A.kume(), sim = new THREE.Group(); sim.position.set(...SIM); sim.rotation.set(0, Math.PI, 0); sim.rotateX(-EGIM); S.ekle(new THREE.TorusGeometry(.19, .0135, 12, 72), siyah);
+    S.ekle(levha(koseli([[-.178, .012], [-.105, .036], [.105, .036], [.178, .012], [.178, -.026], [.105, -.075], [-.105, -.075], [-.178, -.026]], .022), .012, .006), siyah, 0, 0, -.006); S.ekle(levha(koseli([[-.1, .038], [.1, .038], [.092, -.074], [-.092, -.074]], .02), .026, .012), acik, 0, 0, .006); S.ekle(silindir(.035, .04, .05), koyu, 0, 0, -.025);
+    const bak = [[0, .021], [.0145, 0], [0, -.021], [-.0145, 0]], ic = bak.map(([x, y]) => [x * .5, y * .5]); S.ekle(levha(koseli(bak, .001), .002, .0008, [koseli(ic, .0005)]), krom, 0, -.016, .0445); sim.add(S.bitir());
+    G.add(K.bitir(), O.bitir(), yz, sim);
+    return { grup: G, sim, r: .19, guncelle(v) { hizI.rotation.z = -(A0 + (A1 - A0) * Math.min(1, v.kmh / 180)); devI.rotation.z = -(A0 + (A1 - A0) * Math.min(1, v.devir / 7)); } };
+  },
+};

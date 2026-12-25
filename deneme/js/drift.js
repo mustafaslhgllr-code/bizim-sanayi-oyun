@@ -222,6 +222,7 @@ const drfYol = (g, fn, d, c, lw) => { g.beginPath(); fn(); if (d) { g.fillStyle 
 // Durağan kokpit (bir kez çizilir): cam ve ayna yerleri saydam kalır, arkasında 3D sahne görünür
 function driftKokpit(g, K) {
   const { w, h, x0, u } = K, lg = (y0, y1, ...r) => { const f = g.createLinearGradient(0, y0, 0, y1); r.forEach(([a, c]) => f.addColorStop(a, c)); return f; }, yol = (...a) => drfYol(g, ...a);
+  if (K.ic) return; // arabanın kendi iç döşemesi görünür
   yol(() => { g.moveTo(w * .69, 0); g.lineTo(w * .79, 0); g.lineTo(w * .64, h); g.lineTo(w * .52, h); }, 'rgba(255,255,255,.035)');
   yol(() => { g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 9); g.quadraticCurveTo(w / 2, 19, 0, 9); g.closePath(); }, '#1b1d25', '#3a3d4b');
   const y1 = h - 125, dir = lg(0, y1, [0, '#2a2c36'], [1, '#17181f']);
@@ -242,11 +243,16 @@ function driftKokpit(g, K) {
   g.fillStyle = '#2c3142'; g.fillRect(130, 121.5, 62, 37); g.fillStyle = '#d3513e'; DRF_VARIL.forEach(([x, y]) => { g.beginPath(); g.arc(130 + x / DRF.W * 62, 121.5 + y / DRF.H * 37, 1.7, 0, 7); g.fill(); }); g.restore();
 }
 function driftIc(d, cv, w, h, dpr) {
-  if (!d.K || d.K.w !== w || d.K.h !== h || d.K.dpr !== dpr) { d.K = driftIcYer(d, w, h); d.K.dpr = dpr; d.kok.width = cv.width; d.kok.height = cv.height; const q = d.kok.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, d.K); }
-  const K = d.K, g = cv.getContext('2d'); drf3.ciz(d, w, h, K.ayna, d.ham); d.aynaHepsi = false;
+  if (!d.K || d.K.w !== w || d.K.h !== h || d.K.dpr !== dpr) { d.K = driftIcYer(d, w, h); d.K.dpr = dpr; d.K.ic = drf3.icVar(); d.kok.width = cv.width; d.kok.height = cv.height; const q = d.kok.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, d.K); }
+  const K = d.K, g = cv.getContext('2d'); d.don3 = (d.sim.id === null && !d.sim.dir ? d.st : d.sim.dir) * DRF.TEKER * Math.PI / 180; drf3.ciz(d, w, h, K.ayna, d.ham); d.aynaHepsi = false;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   // ibreler: devir vitese göre iner çıkar
   const kmh = d.hiz * 3.6, sin = [0, 28, 52, 80, 112, 400], v = Math.max(1, sin.findIndex(x => kmh < x)), geri = d.vx * Math.cos(d.th) + d.vy * Math.sin(d.th) < -.5, ho = (kmh - sin[v - 1]) / ((v === 5 ? 160 : sin[v]) - sin[v - 1]), devir = Math.min(7.6, .9 + (v === 1 ? 0 : 1.7) + Math.max(0, ho) * (v === 1 ? 5 : 3.4) + (d.tus.gaz ? .8 : 0)); d.devir = (d.devir || .9) + (devir - (d.devir || .9)) * .18;
+  d.vitesNo = geri ? 'R' : v;
+  if (K.ic) { // direksiyon alanı gerçek direksiyonun üstünde; süre, hız ve harita sol üstte küçük bir şeritte
+    if (d.simYer && !K.sim) { K.sim = 1; const q = d.el.querySelector('.drf-tek'), [X, Y, R] = d.simYer; d.el.classList.add('icli'); q.style.cssText = `left:${X - R}px;top:${Y - R}px;bottom:auto;width:${2 * R}px;height:${2 * R}px`; }
+    const x = K.sl + 12, sn = Math.ceil(d.kalan); g.save(); drfYol(g, () => g.roundRect(x, 74, 142, 40, 12), 'rgba(11,14,27,.78)'); g.textAlign = 'left'; g.font = '900 20px "Segoe UI", Arial'; g.fillStyle = sn <= 10 ? '#ff7a66' : '#7dffb0'; g.fillText('0:' + String(sn).padStart(2, '0'), x + 9, 101); g.fillStyle = '#fff'; g.font = '900 17px "Segoe UI", Arial'; g.textAlign = 'right'; g.fillText(Math.round(kmh), x + 112, 101); g.font = '800 9px "Segoe UI", Arial'; g.fillStyle = '#9aa3c2'; g.fillText('km/s', x + 135, 101); g.restore();
+    driftHud(d, g, w, h, K); return; }
   g.save(); g.translate(K.x0, K.ust); g.scale(K.u, K.u); g.textAlign = 'center';
   for (const [x, t, y] of [[54, kmh / 240, Math.round(kmh)], [182, d.devir / 8, geri ? 'R' : v]]) { const a = (.75 + 1.5 * Math.min(1, t)) * Math.PI, c = Math.cos(a), s = Math.sin(a); g.font = '900 14px "Segoe UI", Arial'; g.fillStyle = '#fff'; g.fillText(y, x, 89); drfYol(g, () => { g.moveTo(x - c * 7, 62 - s * 7); g.lineTo(x + c * 37, 62 + s * 37); }, null, '#ff5a3a', 2.4); drfYol(g, () => g.arc(x, 62, 4.5, 0, 7), '#2a2d38', '#777d92'); }
   [['#6fdc7a', d.tus.gaz], ['#ffc629', d.kay], ['#ff4a3a', d.fren]].forEach(([c, on], i) => { g.globalAlpha = on ? 1 : .22; drfYol(g, () => g.arc(118, 42 + i * 20, 4.5, 0, 7), c); }); g.globalAlpha = 1;

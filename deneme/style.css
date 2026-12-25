@@ -412,6 +412,7 @@ html.kisa #mapchip > svg { width: 57px; height: 50px; } html.kisa #hurdachip > s
 #drf .drf-tek::after { content: ''; position: absolute; inset: -15px; border-radius: 50%; } /* parmak payı */
 #drf .drf-tek svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; will-change: transform; pointer-events: none; }
 #drf.kokpit .drf-tek { display: block; } #drf.kokpit .drf-tek span { display: none; } #drf.kokpit .drf-sag button { background: rgba(20,24,46,.86); } #drf.kokpit .drf-sag .drf-gaz { background: rgba(43,138,58,.86); } #drf.kokpit .drf-sag .drf-el { background: rgba(160,48,38,.9); } #drf.kokpit .drf-sag button.on { background: rgba(255,198,41,.92); }
+#drf.icli .drf-tek svg, #drf.icli .drf-tek::before { opacity: 0; } #drf.icli .drf-sag button { opacity: .82; }
 #drf .drf-tek span { position: absolute; left: 0; right: 0; top: -15px; text-align: center; opacity: .8; white-space: nowrap; pointer-events: none; }
 #drf .drf-sag button { width: 78px; height: 70px; } #drf .drf-sag .drf-gaz { height: 104px; background: rgba(43,138,58,.6); } #drf .drf-sag .drf-el { background: rgba(192,57,43,.6); }
 #drf .drf-sag button.on { background: rgba(255,198,41,.85); }
