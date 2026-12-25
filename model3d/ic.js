@@ -11,7 +11,7 @@
 //                bir de ag: /ad/ verilirse modelin kendi ayna camı kullanılır: m çevresindeki w x h alanda, malzeme adı uyan üçgenler (biçimi aynen korunur)
 //   ibre [{ m, n, r, on, arka, ag:/ad/, ac:v=>radyan }]  modelin kendi ibresini ayırır ve döndürür (+ : şoföre göre saat yönü; 0: modeldeki duruşu)
 //   kur(ctx) => { grup, sim, guncelle(v) }  elle yapılan parçalar. ctx: { THREE, key, boy:{x,y,z}, renk, doku(w,h,çiz), kutu, tuval }. sim: kendi direksiyonun (Object3D, yerel z ekseninde döner).
-//        guncelle her karede: v = { kmh, devir (0-8), vites, don (direksiyon, radyan), sure (sn), gaz, fren }
+//        guncelle her karede: v = { kmh, devir (0-8), vites (geri: -1), don (direksiyon, radyan), sure (sn), gaz, fren }
 import * as THREE from './three.module.js';
 const V3 = THREE.Vector3;
 
@@ -30,14 +30,16 @@ function simitAyir(a, { m, n, r, on = .1, arka = .06, ag }) {
 }
 export async function icKur(a, key, boy, renk, D) {
   let C; try { C = (await import(`./ic/${key}.js?v=1`)).default; } catch (e) { console.warn('iç döşeme yok', key, e.message); return null; }
-  const ekle = new THREE.Group(), degis = [], sak = [], sx = a.position.x; ekle.visible = false;
+  const ekle = new THREE.Group(), degis = [], sak = [], sx = a.position.x, kopya = new Map(), atik = []; ekle.visible = false;
+  try {
   if (C.ters) { a.scale.x = -1; a.position.x = -sx; } a.updateMatrixWorld(true);
   const S = C.sim ? simitAyir(a, C.sim) : null; if (S) ekle.add(S); const hep = []; a.traverse(e => { if (e.isMesh) hep.push([e, 0]); }); if (S) S.traverse(e => { if (e.isMesh) hep.push([e, 1]); });
   const ibre = (C.ibre || []).map(q => { const g = simitAyir(a, q); ekle.add(g); g.traverse(e => { if (e.isMesh) hep.push([e, 1]); }); return { g, q0: g.quaternion.clone(), ac: q.ac }; });
   for (const [e, s] of hep) { const mt = [].concat(e.material)[0], ad = mt.name || String(e.userData.k || ''), say = mt.transparent && mt.opacity < .97; if ((C.gizle && C.gizle(e, ad, s)) || (say && !(C.goster && C.goster(e, ad, s)))) { if (s) e.visible = false; else sak.push(e); continue; }
-    let y = C.boya && C.boya(e, ad, THREE, s, renk); const cift = y || (mt.clone ? mt.clone() : mt); if (!y && mt.onBeforeCompile) { cift.onBeforeCompile = mt.onBeforeCompile; cift.customProgramCacheKey = mt.customProgramCacheKey; } cift.clippingPlanes = null; if (s) e.material = cift; else degis.push([e, mt, cift]); }
+    let cift = C.boya && C.boya(e, ad, THREE, s, renk); if (!cift && !(cift = kopya.get(mt))) { cift = mt.clone(); cift.onBeforeCompile = mt.onBeforeCompile; cift.customProgramCacheKey = mt.customProgramCacheKey; kopya.set(mt, cift); } for (const m of [].concat(cift)) { m.clippingPlanes = null; atik.push(m); } if (s) e.material = cift; else degis.push([e, mt, cift]); }
   if (C.sil) a.traverse(e => { if (!e.isMesh) return; const g = e.userData.icG || e.geometry, P = g.attributes.position, I = g.index ? g.index.array : null, n = I ? I.length : P.count, al = [], v = new V3(); let k = 0; const Mx = a.parent ? a.parent.matrixWorld.clone().invert().multiply(e.matrixWorld) : e.matrixWorld;
     for (let i = 0; i < n; i += 3) { v.set(0, 0, 0); const u = [0, 1, 2].map(j => I ? I[i + j] : i + j); for (const j of u) v.add(new V3().fromBufferAttribute(P, j)); v.multiplyScalar(1 / 3).applyMatrix4(Mx); if (C.sil.some(q => v.x > q[0] && v.y > q[1] && v.z > q[2] && v.x < q[3] && v.y < q[4] && v.z < q[5])) { k++; continue; } al.push(...u); } if (k) { const y = g.clone(); y.setIndex(al); y.clearGroups(); e.userData.tamG = e.userData.tamG || e.geometry; e.userData.icG = y; } });
+  arkaKes(a, C.goz[2]);
   const doku = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const kutu = (x, y, z, w, h, d, m, r = 0) => { let g = new THREE.BoxGeometry(w, h, d, r ? 4 : 1, r ? 4 : 1, r ? 4 : 1); if (r) { const p = g.attributes.position, v = new V3(), c = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); c.set(Math.max(-w / 2 + r, Math.min(w / 2 - r, v.x)), Math.max(-h / 2 + r, Math.min(h / 2 - r, v.y)), Math.max(-d / 2 + r, Math.min(d / 2 - r, v.z))); v.sub(c); if (v.lengthSq()) v.setLength(r); v.add(c); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); } const e = new THREE.Mesh(g, m); e.position.set(x, y, z); return e; };
   const tuval = (w, h, pw, ph, ciz, ek = {}) => { const t = doku(pw, ph, ciz), e = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false, transparent: true, ...ek })); e.userData.g = t.image.getContext('2d'); e.userData.yenile = fn => { fn(e.userData.g, pw, ph); t.needsUpdate = true; }; return e; }; // şoföre (-z) bakan, tuvale çizilen yüzey: saat, ekran, düğme takımı
@@ -49,7 +51,19 @@ export async function icKur(a, key, boy, renk, D) {
     else { g = new THREE.PlaneGeometry(q.w, q.h).rotateY(Math.PI); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); }
     const e = ayna[k] = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: D.ayna[k].texture, fog: false, side: 2 })); if (!q.ag) { e.position.set(...q.m); e.rotation.set(...(q.don || [0, 0, 0]), 'YXZ'); } ekle.add(e); }
   const simit = (K && K.sim) || S, q0 = simit && simit.quaternion.clone(), qd = new THREE.Quaternion(), Z = new V3(0, 0, 1); if (C.ters) { a.scale.x = 1; a.position.x = sx; }
+  const geo = []; a.traverse(e => { if (e.isMesh && e.userData.icG) { geo.push([e, e.userData.tamG || e.geometry, e.userData.icG]); atik.push(e.userData.icG); } });
   return { C, ekle, ayna, simit, r: (C.sim && C.sim.r) || (K && K.r) || .19,
-    ac(v) { if (C.ters) { a.scale.x = -1; a.position.x = -sx; } ekle.visible = true; for (const e of sak) e.visible = false; for (const [e, , y] of degis) e.material = y; a.traverse(e => { if (e.userData.icG) e.geometry = e.userData.icG; }); if (simit) simit.quaternion.copy(q0).multiply(qd.setFromAxisAngle(Z, -v.don)); for (const q of ibre) q.g.quaternion.copy(q.q0).multiply(qd.setFromAxisAngle(Z, -q.ac(v))); if (K && K.guncelle) K.guncelle(v); },
-    kapa() { if (C.ters) { a.scale.x = 1; a.position.x = sx; } ekle.visible = false; for (const e of sak) e.visible = true; for (const [e, m] of degis) e.material = m; a.traverse(e => { if (e.userData.tamG) e.geometry = e.userData.tamG; }); } };
+    ac(v) { if (C.ters) { a.scale.x = -1; a.position.x = -sx; } ekle.visible = true; for (const e of sak) e.visible = false; for (const [e, , y] of degis) e.material = y; for (const [e, , y] of geo) e.geometry = y; if (simit) simit.quaternion.copy(q0).multiply(qd.setFromAxisAngle(Z, -v.don)); for (const q of ibre) q.g.quaternion.copy(q.q0).multiply(qd.setFromAxisAngle(Z, -q.ac(v))); if (K && K.guncelle) K.guncelle(v); },
+    kapa() { if (C.ters) { a.scale.x = 1; a.position.x = sx; } ekle.visible = false; for (const e of sak) e.visible = true; for (const [e, m] of degis) e.material = m; for (const [e, g] of geo) e.geometry = g; },
+    birak() { for (const x of atik) { for (const k in x) if (x[k] && x[k].isTexture && k !== 'envMap') x[k].dispose(); x.dispose(); } } }; // araba değişince: içeriye özel malzeme ve ağlar
+  } catch (e) { if (C.ters) { a.scale.x = 1; a.position.x = sx; } throw e; }
+}
+// Gözün arkasında kalan üçgenler içeriden hiç görünmez: ana çekimde çizilmez (telefon için yarı yarıya az yük). Dışarıdan görünen ağa dokunmaz.
+function arkaKes(a, gz) {
+  const v = new V3(); a.traverse(e => { if (!e.isMesh) return; const g = e.userData.icG || e.geometry, P = g.attributes.position, I = g.index ? g.index.array : null, n = I ? I.length : P.count, M = a.parent ? a.parent.matrixWorld.clone().invert().multiply(e.matrixWorld) : e.matrixWorld, on = new Uint8Array(P.count);
+    for (let i = 0; i < P.count; i++) on[i] = v.fromBufferAttribute(P, i).applyMatrix4(M).z > gz ? 1 : 0;
+    const grup = Array.isArray(e.material) || g.groups.length ? g.groups : [], al = [], yeni = [], tara = (b, s) => { for (let i = b; i < s; i += 3) { const x = I ? I[i] : i, y = I ? I[i + 1] : i + 1, z = I ? I[i + 2] : i + 2; if (on[x] || on[y] || on[z]) al.push(x, y, z); } };
+    if (grup.length) for (const q of grup) { const b = al.length; tara(q.start, Math.min(n, q.start + q.count)); yeni.push([b, al.length - b, q.materialIndex]); } else tara(0, n);
+    if (al.length > n * .97) return; const y = new THREE.BufferGeometry(); for (const k in g.attributes) y.setAttribute(k, g.attributes[k]); y.setIndex(P.count > 65535 ? new THREE.BufferAttribute(new Uint32Array(al), 1) : new THREE.BufferAttribute(new Uint16Array(al), 1)); for (const q of yeni) y.addGroup(...q); y.boundingBox = g.boundingBox; y.boundingSphere = g.boundingSphere;
+    e.userData.tamG = e.userData.tamG || e.geometry; e.userData.icG = y; });
 }

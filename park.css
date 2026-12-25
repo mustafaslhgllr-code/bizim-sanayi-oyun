@@ -40,6 +40,7 @@
 @keyframes prkNabiz { 0%, 100% { opacity: .2; } 50% { opacity: .95; } }
 /* DEVAM: sadece puan kartında, her cihazda. .8 sn dolunca (.acik) parlar. */
 #prk.kokpit:not(.kart) .prk-tek { display: block; } #prk.kokpit .prk-tek span { display: none; }
+#prk.icli .prk-tek { visibility: hidden; } /* arabanın kendi direksiyonu döner */
 #prk .prk-devam { display: none; right: calc(24px + var(--sr, 0px)); bottom: calc(18px + var(--sb, 0px)); width: 316px; height: 44px; border-radius: 12px; background: linear-gradient(180deg, #ffd85e, #ffc629 55%, #eaa90a); color: #1d2440; font-size: 17px; letter-spacing: .6px; text-shadow: 0 1px 0 rgba(255,255,255,.35); box-shadow: inset 0 -3px 0 rgba(0,0,0,.16), inset 0 0 0 2px rgba(255,255,255,.35), 0 4px 0 rgba(0,0,0,.4); opacity: .45; }
 #prk.kart .prk-devam { display: block; } #prk .prk-devam.acik { opacity: 1; }
 @media (hover: none), (pointer: coarse) {

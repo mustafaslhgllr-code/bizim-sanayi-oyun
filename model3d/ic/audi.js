@@ -52,7 +52,7 @@ export default {
     const zemin = doku(512, 210, gostergeZemin).image, sag = .25, sol = .518, g = ekran(512, 210, [[sol, 1.003, .7015], [sag, 1.003, .7015], [sol, .8886, .6794], [sag, .8886, .6794]], gostergeZemin, true, .0055);
     let eski = ''; return { grup, guncelle(v) {
       const k = Math.round(v.kmh), d = Math.round(Math.min(7.6, v.devir * .85) * 16) / 16, an = k + '|' + d + '|' + v.vites; if (an === eski) return; eski = an;
-      g.userData.yenile((c, w, h) => { c.clearRect(0, 0, w, h); c.drawImage(zemin, 0, 0); [d / 8, Math.min(1, k / 280)].forEach((o, i) => { const a = aci(o), S = Math.sin(a), C = -Math.cos(a), x = DX[i]; c.lineCap = 'round'; cizgi(c, '#ff2d2d', 4, [x + S * 34, DY + C * 34], [x + S * (DR - 3), DY + C * (DR - 3)]); }); yazi(c, 'D' + v.vites, DX[0], DY, 36, '#fff', 'center', 500); yazi(c, String(k), DX[1], DY, 38, '#fff', 'center', 500); });
+      g.userData.yenile((c, w, h) => { c.clearRect(0, 0, w, h); c.drawImage(zemin, 0, 0); [d / 8, Math.min(1, k / 280)].forEach((o, i) => { const a = aci(o), S = Math.sin(a), C = -Math.cos(a), x = DX[i]; c.lineCap = 'round'; cizgi(c, '#ff2d2d', 4, [x + S * 34, DY + C * 34], [x + S * (DR - 3), DY + C * (DR - 3)]); }); yazi(c, (v.vites < 0 ? 'R' : 'D' + v.vites), DX[0], DY, 36, '#fff', 'center', 500); yazi(c, String(k), DX[1], DY, 38, '#fff', 'center', 500); });
     } };
   },
 };

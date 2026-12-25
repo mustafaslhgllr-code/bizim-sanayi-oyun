@@ -1,7 +1,7 @@
 'use strict';
 // Drift: sanayinin boş otoparkında gerçek sürüş; araç içinden 3D (açılamazsa kuşbakışı). Direksiyon, gaz, fren, el freni.
 // Arabanın arkası gerçekten kayar; ne kadar yan ve hızlı gidersen o kadar puan. Varillere yakın geçiş bonus verir.
-const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 270, YUM: 1.2 };
+const DRF = { W: 110, H: 70, SURE: 50, KENAR: 2.2, TEKER: 270, KAY: 135, YUM: 1.2 };
 const DRF_VARIL = [[26, 35], [50, 18], [50, 52], [78, 35], [96, 14], [96, 56], [12, 12], [12, 58]];
 const DRF_KONI = [[38, 26], [38, 44], [64, 26], [64, 44], [50, 35], [87, 24], [87, 46], [20, 24], [20, 46], [70, 10], [70, 60], [32, 8], [32, 62]];
 let drf = null;
@@ -29,9 +29,12 @@ function driftBaslat(idx, r, car) {
   el.querySelectorAll('[data-k]').forEach(b => { const kk = b.dataset.k; ['pointerdown', 'pointerenter'].forEach(e => b.addEventListener(e, ev => { if (e === 'pointerdown' || ev.buttons) { bas(kk, true); b.classList.add('on'); ev.preventDefault(); } })); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => { bas(kk, false); b.classList.remove('on'); })); });
   // Direksiyon simidi (park oyunundakinin aynısı): parmağın merkeze göre dönüşü sayılır; TEKER derece = tam kilit; bırakınca adım onu ortaya toplar.
   const tek = el.querySelector('.drf-tek'), sim = drf.sim;
-  const oyna = e => { const q = tek.getBoundingClientRect(), dx = e.clientX - q.left - q.width / 2, dy = e.clientY - q.top - q.height / 2; if (Math.hypot(dx, dy) < 14) { sim.a = null; return; }
+  // Araç içinde arabanın kendi direksiyonu döner: parmak onun üstündeyse yine merkeze göre çevrilir; ekranın solunda başka yere konduysa sağa sola kaydırılır (KAY px = tam kilit).
+  const oyna = e => { const q = tek.getBoundingClientRect(), u = el.getBoundingClientRect(), y3 = drf && drf.K && drf.K.sim && drf.simYer; if (y3 && !sim.mer) { sim.a = null; sim.mer = Math.hypot(e.clientX - u.left - y3[0], e.clientY - u.top - y3[1]) < y3[2] * 1.2 ? [...y3] : 'kay'; }
+    if (sim.mer === 'kay') { if (sim.a !== null) sim.dir = Math.max(-1, Math.min(1, sim.dir + (e.clientX - sim.a) / DRF.KAY)); sim.a = e.clientX; return; }
+    const dx = e.clientX - (sim.mer ? u.left + sim.mer[0] : q.left + q.width / 2), dy = e.clientY - (sim.mer ? u.top + sim.mer[1] : q.top + q.height / 2); if (Math.hypot(dx, dy) < 14) { sim.a = null; return; }
     const a = Math.atan2(dy, dx); if (sim.a !== null) { const f = a - sim.a; sim.dir = Math.max(-1, Math.min(1, sim.dir + Math.atan2(Math.sin(f), Math.cos(f)) * 180 / Math.PI / DRF.TEKER)); } sim.a = a; };
-  tek.addEventListener('pointerdown', e => { e.preventDefault(); sim.id = e.pointerId; sim.a = null; oyna(e); try { tek.setPointerCapture(e.pointerId); } catch (er) { /* yakalanamazsa olaylar yine simide gelir */ } });
+  tek.addEventListener('pointerdown', e => { e.preventDefault(); if (sim.id !== null && !e.isPrimary) return; /* ikinci parmak direksiyonu elden almasın */ sim.id = e.pointerId; sim.a = null; sim.mer = null; oyna(e); try { tek.setPointerCapture(e.pointerId); } catch (er) { /* yakalanamazsa olaylar yine simide gelir */ } });
   tek.addEventListener('pointermove', e => { if (sim.id === e.pointerId) oyna(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => tek.addEventListener(t, e => { if (sim.id === e.pointerId) { sim.id = null; sim.a = null; } }));
   // iPhone parmağın kalktığını (pointerup) bazen bildirmiyor: ekrandaki parmaklar ayrıca sayılır; simitte parmak kalmadıysa simit, hiç parmak kalmadıysa düğmeler de bırakılır.
@@ -49,12 +52,12 @@ function driftBaslat(idx, r, car) {
 let drf3 = null;
 async function drift3dAc(d) {
   try {
-    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=3'); await m.hazirla(d.car, d.sek);
+    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=4'); await m.hazirla(d.car, d.sek);
     if (drf !== d || d.uc) return; // oyun kapandı ya da kuşbakışı başladı
     drf3 = m; m.bagla(d.el); d.kok = document.createElement('canvas'); d.el.insertBefore(d.kok, d.cv); d.el.classList.add('kokpit'); d.aynaHepsi = true; d.uc = 1; d.t = 0; d.son = performance.now();
   } catch (e) { console.warn('3D sürüş açılamadı', e); if (!d.uc) d.uc = 2, d.t = 0; }
 }
-function drift3dKapat(d, hata) { if (hata) console.warn('3D sürüş durdu', hata); if (drf3) drf3.birak(); if (d.kok) d.kok.remove(); d.el.classList.remove('kokpit'); d.uc = 2; d.cv.width = 0; }
+function drift3dKapat(d, hata) { if (hata) console.warn('3D sürüş durdu', hata); if (drf3) drf3.birak(); if (d.kok) d.kok.remove(); d.el.classList.remove('kokpit', 'icli'); d.el.querySelector('.drf-tek').style.cssText = ''; d.K = null; d.sim.a = d.sim.mer = null; d.uc = 2; d.cv.width = 0; }
 const DRF_TUS = { ArrowLeft: 'sol', KeyA: 'sol', ArrowRight: 'sag', KeyD: 'sag', ArrowUp: 'gaz', KeyW: 'gaz', ArrowDown: 'fren', KeyS: 'fren', Space: 'el' };
 ['keydown', 'keyup'].forEach(tip => addEventListener(tip, e => { if (!drf) return; const k = DRF_TUS[e.code]; if (k) { drf.tus[k] = tip === 'keydown'; e.preventDefault(); } e.stopImmediatePropagation(); }, true));
 
@@ -207,13 +210,14 @@ function driftHud(d, g, w, h, K) {
   d.yazi.forEach((y, i) => { g.globalAlpha = Math.min(1, y.life * 2); yaz(y.t, w / 2, h * (K ? .5 : .36) + y.y + i * 4, y.buyuk ? 36 : 22, y.c, 'center'); g.globalAlpha = 1; });
   if (!K) yaz(Math.round(d.hiz * 3.6) + ' km/s', w - 16, 36, 18, '#fff', 'right', 800);
   if (d.faz === 'hazir') { const n = 3 - Math.floor(d.t); g.fillStyle = 'rgba(6,8,20,.45)'; g.fillRect(0, 0, w, h); if (!d.uc) { yaz('Araban hazırlanıyor...', w / 2, h * .45, 30, '#ffc629', 'center'); return; } yaz(n > 0 ? String(n) : 'BAS!', w / 2, h * .45, 96, '#ffc629', 'center');
-    yaz(kucuk ? 'Yan yan git, puan topla. Varillere yakın geç.' : 'Yön tuşları: direksiyon, gaz, fren.  Boşluk: el freni.  Yan yan git, varillere yakın geç.', w / 2, h * .45 + 50, kucuk ? 14 : 17, '#fff', 'center', 700); }
+    yaz(K && K.ic && matchMedia('(pointer: coarse)').matches ? 'Direksiyonu çevir ya da sol tarafta parmağını sağa sola kaydır.' : kucuk ? 'Yan yan git, puan topla. Varillere yakın geç.' : 'Yön tuşları: direksiyon, gaz, fren.  Boşluk: el freni.  Yan yan git, varillere yakın geç.', w / 2, h * .45 + 50, kucuk ? 14 : 17, '#fff', 'center', 700); }
   if (d.faz === 'bitti' && !d.birak) { g.fillStyle = 'rgba(6,8,20,.5)'; g.fillRect(0, 0, w, h); yaz('SÜRE BİTTİ', w / 2, h * .42, 56, '#ffc629', 'center'); yaz(fmt(gp) + ' puan', w / 2, h * .42 + 54, 34, gp >= hedef ? '#6fdc7a' : '#fff', 'center'); }
 }
 
 /* ---------- Araç içi: ön cam çerçevesi, aynalar, torpido ---------- */
 // Yerleşim: simidin (sol alt) ve EL FRENİ düğmesinin gerçek kutularından; göstergeler ikisinin arasına sığar.
 function driftIcYer(d, w, h) {
+  d.el.classList.remove('icli'); d.el.querySelector('.drf-tek').style.cssText = '';
   const q = d.el.getBoundingClientRect(), t = d.el.querySelector('.drf-tek').getBoundingClientRect(), e = d.el.querySelector('.drf-el').getBoundingClientRect(), x0 = t.left - q.left + t.width + 26, sl = Math.max(0, t.left - q.left - 14), sag = e.width ? e.left - q.left : w - 20, sr = e.width ? Math.max(0, w - (d.el.querySelector('.drf-gaz').getBoundingClientRect().right - q.left) - 18) : 0;
   const u = Math.max(.6, Math.min(1.35, h / 375, (sag - 12 - x0) / 240)), am = Math.min(210, w - 2 * (sl + 170)), ay = Math.min(150, h * .36); // u: gösterge büyüklüğü
   return { w, h, sl, sr, x0, u, ust: h - 169 * u - (u > 1 ? 0 : 20 * (1 - u)), ayna: { dikiz: [(w - am) / 2, 16, am, am * 58 / 210], sol: [sl + 8, ay - 16, 84, 52], sag: [w - sr - 92, ay - 16, 84, 52] } };
@@ -222,6 +226,7 @@ const drfYol = (g, fn, d, c, lw) => { g.beginPath(); fn(); if (d) { g.fillStyle 
 // Durağan kokpit (bir kez çizilir): cam ve ayna yerleri saydam kalır, arkasında 3D sahne görünür
 function driftKokpit(g, K) {
   const { w, h, x0, u } = K, lg = (y0, y1, ...r) => { const f = g.createLinearGradient(0, y0, 0, y1); r.forEach(([a, c]) => f.addColorStop(a, c)); return f; }, yol = (...a) => drfYol(g, ...a);
+  if (K.ic) return; // arabanın kendi iç döşemesi görünür
   yol(() => { g.moveTo(w * .69, 0); g.lineTo(w * .79, 0); g.lineTo(w * .64, h); g.lineTo(w * .52, h); }, 'rgba(255,255,255,.035)');
   yol(() => { g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 9); g.quadraticCurveTo(w / 2, 19, 0, 9); g.closePath(); }, '#1b1d25', '#3a3d4b');
   const y1 = h - 125, dir = lg(0, y1, [0, '#2a2c36'], [1, '#17181f']);
@@ -242,11 +247,16 @@ function driftKokpit(g, K) {
   g.fillStyle = '#2c3142'; g.fillRect(130, 121.5, 62, 37); g.fillStyle = '#d3513e'; DRF_VARIL.forEach(([x, y]) => { g.beginPath(); g.arc(130 + x / DRF.W * 62, 121.5 + y / DRF.H * 37, 1.7, 0, 7); g.fill(); }); g.restore();
 }
 function driftIc(d, cv, w, h, dpr) {
-  if (!d.K || d.K.w !== w || d.K.h !== h || d.K.dpr !== dpr) { d.K = driftIcYer(d, w, h); d.K.dpr = dpr; d.kok.width = cv.width; d.kok.height = cv.height; const q = d.kok.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, d.K); }
-  const K = d.K, g = cv.getContext('2d'); drf3.ciz(d, w, h, K.ayna, d.ham); d.aynaHepsi = false;
+  if (!d.K || d.K.w !== w || d.K.h !== h || d.K.dpr !== dpr) { d.K = driftIcYer(d, w, h); d.K.dpr = dpr; d.K.ic = drf3.icVar(); d.kok.width = cv.width; d.kok.height = cv.height; const q = d.kok.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, d.K); }
+  const K = d.K, g = cv.getContext('2d'); d.don3 = (d.sim.id === null && !d.sim.dir ? d.st : d.sim.dir) * DRF.TEKER * Math.PI / 180; drf3.ciz(d, w, h, K.ayna, d.ham); d.aynaHepsi = false;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   // ibreler: devir vitese göre iner çıkar
   const kmh = d.hiz * 3.6, sin = [0, 28, 52, 80, 112, 400], v = Math.max(1, sin.findIndex(x => kmh < x)), geri = d.vx * Math.cos(d.th) + d.vy * Math.sin(d.th) < -.5, ho = (kmh - sin[v - 1]) / ((v === 5 ? 160 : sin[v]) - sin[v - 1]), devir = Math.min(7.6, .9 + (v === 1 ? 0 : 1.7) + Math.max(0, ho) * (v === 1 ? 5 : 3.4) + (d.tus.gaz ? .8 : 0)); d.devir = (d.devir || .9) + (devir - (d.devir || .9)) * .18;
+  d.vitesNo = geri ? 'R' : v;
+  if (K.ic) { // direksiyon alanı gerçek direksiyonun üstünde; süre, hız ve harita sol üstte küçük bir şeritte
+    if (d.simYer && !K.sim) { K.sim = 1; const [X, Y, R] = d.simYer, us = Math.min(Y - R - 14, 122), sg = Math.max(X + R + 14, w * .5); d.el.classList.add('icli'); d.el.querySelector('.drf-tek').style.cssText = `left:0;top:${us}px;bottom:auto;width:${sg}px;height:${h - us}px;border-radius:0`; }
+    const x = K.sl + 12, sn = Math.ceil(d.kalan); g.save(); drfYol(g, () => g.roundRect(x, 74, 142, 40, 12), 'rgba(11,14,27,.78)'); g.textAlign = 'left'; g.font = '900 20px "Segoe UI", Arial'; g.fillStyle = sn <= 10 ? '#ff7a66' : '#7dffb0'; g.fillText('0:' + String(sn).padStart(2, '0'), x + 9, 101); g.fillStyle = '#fff'; g.font = '900 17px "Segoe UI", Arial'; g.textAlign = 'right'; g.fillText(Math.round(kmh), x + 112, 101); g.font = '800 9px "Segoe UI", Arial'; g.fillStyle = '#9aa3c2'; g.fillText('km/s', x + 135, 101); g.restore();
+    driftHud(d, g, w, h, K); return; }
   g.save(); g.translate(K.x0, K.ust); g.scale(K.u, K.u); g.textAlign = 'center';
   for (const [x, t, y] of [[54, kmh / 240, Math.round(kmh)], [182, d.devir / 8, geri ? 'R' : v]]) { const a = (.75 + 1.5 * Math.min(1, t)) * Math.PI, c = Math.cos(a), s = Math.sin(a); g.font = '900 14px "Segoe UI", Arial'; g.fillStyle = '#fff'; g.fillText(y, x, 89); drfYol(g, () => { g.moveTo(x - c * 7, 62 - s * 7); g.lineTo(x + c * 37, 62 + s * 37); }, null, '#ff5a3a', 2.4); drfYol(g, () => g.arc(x, 62, 4.5, 0, 7), '#2a2d38', '#777d92'); }
   [['#6fdc7a', d.tus.gaz], ['#ffc629', d.kay], ['#ff4a3a', d.fren]].forEach(([c, on], i) => { g.globalAlpha = on ? 1 : .22; drfYol(g, () => g.arc(118, 42 + i * 20, 4.5, 0, 7), c); }); g.globalAlpha = 1;

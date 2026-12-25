@@ -77,6 +77,6 @@ export default {
       const a = HA(k); c.strokeStyle = '#ff2418'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + Math.sin(a) * 52, y - Math.cos(a) * 52); c.lineTo(x + Math.sin(a) * 112, y - Math.cos(a) * 112); c.stroke(); yazi(c, String(k), x, y - 4, 50, '#fff'); yazi(c, 'km/h', x, y + 32, 18, '#aeb6c0'); });
     let sk = -1, sv = null; return { grup, sim, r: .185, guncelle(v) {
       const d = Math.min(9.6, v.devir * 9 / 8), k = Math.round(v.kmh), l = Math.max(0, Math.min(5, Math.floor((d - 6.5) / .4))); ibre.rotation.z = DEVIR(d); if (k !== sk) hizCiz(sk = k); if (l !== yanan) ledCiz(yanan = l);
-      if (v.vites !== sv) { sv = v.vites; vit.userData.yenile((c, w, h) => { c.clearRect(0, 0, w, h); yazi(c, String(sv), w / 2, h / 2 + 5, 98, '#fff'); }); } } };
+      if (v.vites !== sv) { sv = v.vites; vit.userData.yenile((c, w, h) => { c.clearRect(0, 0, w, h); yazi(c, sv < 0 ? 'R' : String(sv), w / 2, h / 2 + 5, 98, '#fff'); }); } } };
   },
 };

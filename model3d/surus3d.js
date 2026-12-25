@@ -105,7 +105,7 @@ export async function hazirla(car, sek, tur = 'drift', d) {
   if (!D) kur();
   const alan = tur === 'park' ? parkHazirla(D, arac, d) : D.drift || driftKur(); // park etmiş arabalar kendi arabayla birlikte yüklenir
   const M = MODELS[car.m], key = M.img, renk = deep(car.c || M.c), anahtar = [key, renk, car.stripe || 0].join(); if (D.anahtar === anahtar) { await alan; return; }
-  if (D.araba) { D.s.remove(D.araba.G); sok(D.araba.G); D.araba = null; D.anahtar = ''; }
+  if (D.araba) { D.s.remove(D.araba.G); if (D.araba.ic) D.araba.ic.birak(); sok(D.araba.G); D.araba = null; D.anahtar = ''; }
   let a; if (key === 'f458') { a = await (await import('./studyo.js?v=85')).ferrari(); paintCar(a, renk); } else { a = await prepCar(key, true); paintCar(a, renk); }
   if (no !== istek || !D) { sok(a); return; }
   const U = a.userData.U; Object.assign(U, { uK: { value: car.stripe ? 1 : 0 }, uSC: { value: new THREE.Color(STRIPES[car.stripe || 0] || '#fff') }, uA: { value: null }, uB: { value: null }, uWv: { value: new THREE.Vector2(1, 1) } }); layerCar(a)(renk, 'asil', !!car.stripe);
@@ -113,7 +113,8 @@ export async function hazirla(car, sek, tur = 'drift', d) {
   a.traverse(e => { if (!e.isMesh) return; e.castShadow = false; e.receiveShadow = false; for (const m of [].concat(e.material)) { m.clippingPlanes = [D.duz]; m.needsUpdate = true; } });
   if (on) { on.visible = false; G.add(on); }
   await alan; if (no !== istek || !D) { sok(a); return; }
-  let ic = null; if (globalThis.IC_DENEME) { G.scale.setScalar(1); G.updateMatrixWorld(true); ic = await (await import('./ic.js?v=1')).icKur(a, key, z.clone().multiplyScalar(1 / k), renk, D); G.scale.setScalar(k); if (ic) G.add(ic.ekle); if (no !== istek || !D) { sok(G); return; } } // gerçek iç döşeme (önizleme aşamasında)
+  // gerçek iç döşeme (ic.js, ic/<ad>.js); kurulamazsa oyun genel torpidoyla sürer
+  let ic = null; G.scale.setScalar(1); G.updateMatrixWorld(true); try { ic = await (await import('./ic.js?v=1')).icKur(a, key, z.clone().multiplyScalar(1 / k), renk, D); } catch (e) { console.warn('iç döşeme kurulamadı', key, e); } G.scale.setScalar(k); if (ic) G.add(ic.ekle); if (no !== istek || !D) { if (ic) ic.birak(); sok(G); return; }
   D.s.add(G); D.araba = { G, sz: z, on, ic, kes: z.z * (.5 - kap) }; D.anahtar = anahtar;
 }
 // Çizim katmanını oyuna bağla. yer: { dikiz, sol, sag } ekran kutuları [x, y, w, h] (px), kap: tuvalin en büyük piksel oranı
@@ -156,8 +157,8 @@ export function ciz(d, w, h, yer, ham) {
   const pr = D.tur === 'park', hiz = pr ? 0 : Math.hypot(d.vx, d.vy), vf = pr ? 0 : d.vx * co + d.vy * si, vl = pr ? 0 : -d.vx * si + d.vy * co, hedef = hiz > 3 && vf > 0 ? sik(Math.atan2(vl, vf) * .55, -.42, .42) : 0; D.kayma += (hedef - D.kayma) * .09;
   const kes = araba.kes; araba.G.visible = true; if (araba.on) araba.on.visible = true; kesme(kes, 1); const y = sik(araba.sz.y * .87, .98, 1.5), sr = d.sars ? (Math.random() - .5) * d.sars * .12 : 0, k = D.kayma;
   P(Math.min(Lb * .04, kes - .75), -Wd * .17, y + sr, cam.position); cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(d.th + k) * 14, y - 2.35 + sr * 8, cam.position.z + Math.sin(d.th + k) * 14); cam.rotateZ(sik(-vl * .006, -.035, .035));
-  const ic = araba.ic; if (ic) { const C = ic.C, q = Math.sin(k * .8), w0 = Math.cos(k * .8); if (araba.on) araba.on.visible = false; D.duz.normal.set(0, 1, 0); D.duz.constant = 99; ic.ac({ kmh: hiz * 3.6, devir: d.devir || .9, vites: d.vitesNo || 1, don: d.don3 || 0, sure: d.kalan, gaz: !!(d.tus && d.tus.gaz), fren: !!d.fren }); araba.G.updateMatrixWorld(true);
-    const bx = C.bak[0] - C.goz[0], by = C.bak[1] - C.goz[1], bz = C.bak[2] - C.goz[2]; cam.position.set(C.goz[0], C.goz[1] + sr * .3, C.goz[2]); araba.G.localToWorld(cam.position); const b = new V3(C.goz[0] + bx * w0 - bz * q, C.goz[1] + by + sr, C.goz[2] + bz * w0 + bx * q); araba.G.localToWorld(b); cam.up.set(0, 1, 0); cam.lookAt(b); cam.rotateZ(sik(-vl * .004, -.025, .025)); if (cam.fov !== C.fov) { cam.fov = C.fov; cam.near = .04; cam.updateProjectionMatrix(); }
+  const ic = araba.ic; if (ic) { const C = ic.C, q = Math.sin(k * .8), w0 = Math.cos(k * .8); if (araba.on) araba.on.visible = false; D.duz.normal.set(0, 1, 0); D.duz.constant = 99; ic.ac({ kmh: d.kmh3 !== undefined ? d.kmh3 : hiz * 3.6, devir: d.devir || .9, vites: d.vitesNo === 'R' ? -1 : d.vitesNo || 1, don: d.don3 || 0, sure: d.kalan, gaz: !!(pr ? d.gir.gaz || d.tus.ileri || d.tus.geri : d.tus && d.tus.gaz), fren: !!d.fren }); araba.G.updateMatrixWorld(true);
+    const bx = C.bak[0] - C.goz[0], by = C.bak[1] - C.goz[1], bz = C.bak[2] - C.goz[2]; cam.position.set(C.goz[0], C.goz[1] + sr * .3, C.goz[2]); araba.G.localToWorld(cam.position); const b = new V3(C.goz[0] + bx * w0 - bz * q, C.goz[1] + by + sr, C.goz[2] + bz * w0 + bx * q); araba.G.localToWorld(b); cam.up.set(0, 1, 0); cam.lookAt(b); cam.rotateZ(sik(-vl * .004, -.025, .025)); const fv = Math.max(C.fov, 114.6 * Math.atan(.98 / cam.aspect)); if (Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.near = .04; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld(true); if (ic.simit) { const m = ic.simit.getWorldPosition(new V3()), u = m.clone().addScaledVector(new V3(0, 1, 0).applyQuaternion(cam.quaternion), ic.r * araba.G.scale.x), e = V => { V.project(cam); return [(V.x + 1) / 2 * w, (1 - V.y) / 2 * h]; }; const [X, Y] = e(m), [X2, Y2] = e(u); d.simYer = [X, Y, Math.hypot(X2 - X, Y2 - Y)]; } }
   D.dm.uniforms.olcek.value = h * dpr / 2 / Math.tan(cam.fov * Math.PI / 360); R.render(s, cam); if (ic) ic.kapa(); if (araba.on) araba.on.visible = false; // aynalarda torpido yok
   for (const ad in D.ayna) { const e = D.ayna[ad].kare; e.visible = !!yer[ad] && !(ic && ic.ayna[ad]); if (!e.visible) continue; const [X, Y, W2, H2] = yer[ad]; e.scale.set(W2, H2, 1); e.position.set(X + W2 / 2, h - Y - H2 / 2, 0); } R.autoClear = false; R.render(D.us, D.uk); R.autoClear = true; d.ucgen = R.info.render.triangles;

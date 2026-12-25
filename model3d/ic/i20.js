@@ -71,6 +71,6 @@ export default {
     // kolon ve kollar
     S.levha(alt, [[-.05, -.06, .02], [.05, -.06, .02], [.055, .03, .02], [-.055, .03, .02]], .16, .008, Md.clone().multiply(yer(0, 0, -.23))); for (const q of [-1, 1]) S.boru(siyah, [[q * .05, 0, -.09], [q * .12, .012, -.085], [q * .185, .024, -.075]], u => u > .985 ? .003 : u > .55 ? .0095 : .0065, { M: Md, bol: 14, n: 10 });
     S.bitir(); D.bitir(); D.G.applyMatrix4(Md); S.G.add(D.G); A.kok.add(S.G); let son = '';
-    return { grup: A.kok, sim: D.G, r: .19, guncelle(v) { const h = Math.round(v.kmh), d = Math.round(v.devir * 10) / 10, vi = v.vites > 0 ? String(v.vites) : 'N', k = h + '|' + d + '|' + vi; if (k === son) return; son = k; E1.userData.yenile((g, w, y) => gosterge(g, w, y, h, d, vi)); } };
+    return { grup: A.kok, sim: D.G, r: .19, guncelle(v) { const h = Math.round(v.kmh), d = Math.round(v.devir * 10) / 10, vi = v.vites > 0 ? String(v.vites) : v.vites < 0 ? 'R' : 'N', k = h + '|' + d + '|' + vi; if (k === son) return; son = k; E1.userData.yenile((g, w, y) => gosterge(g, w, y, h, d, vi)); } };
   },
 };

@@ -12,7 +12,7 @@ const PRK = {
   VF: 3.5, VR: 2, KOL_US: 1.6,                // ileri / geri son hız (m/sn), gaz üssü (gir.gaz 0-1 ara değerleri için; dokunmatik pedal ve tuşlar hep 1)
   AF: 2.2, CO: 4.5, BR: 7, VBEK: .2,          // çekiş, tuşu bırakınca fren, fren pedalı ve el freni (m/sn²); vites beklemesi (sn)
   MOTOR: 2,                                   // dokunmatikte hiçbir pedal basılı değilken motor freniyle süzülme (m/sn²)
-  TEKER: 270, TEKER_OLU: 14, DON: [.6, 6],    // direksiyon simidi: tam kilit kaç derece; merkezde açının okunmadığı yarıçap (px); bırakınca dönüş hızı a + b·|değer| (1/sn)
+  TEKER: 270, KAY: 135, TEKER_OLU: 14, DON: [.6, 6],    // direksiyon simidi: tam kilit kaç derece; merkezde açının okunmadığı yarıçap (px); bırakınca dönüş hızı a + b·|değer| (1/sn)
   RC: .3,                                     // köşe yarıçapı (kendi araban ve park etmiş arabalar)
   DUR_V: .05, DUR_T: .25, IC_MIN: .6,         // "duruyor" hızı ve süresi; park sayılması için kutunun içinde kalan pay
   LIMIT: 90, SILAH: .06,                      // bölüm süresi (sn); temastan sonra cezanın yeniden kurulması için açıklık (m)
@@ -236,7 +236,7 @@ function parkBaslat(idx, r, car) {
     if (ad === 'D' || ad === 'R') { d.gir.vites = ad === 'D' ? 1 : -1; return; }                    // vites: dokununca seçilir
     if (!p || p.id !== null) return;                                                               // boş yer ve fazladan parmaklar: hiçbir şey
     p.id = e.pointerId;
-    if (ad === 'teker') { p.a = null; d.gir.tut = true; prkSimitOyna(d, x, y); } else prkPedal(d);
+    if (ad === 'teker') { p.a = null; p.mer = null; d.gir.tut = true; prkSimitOyna(d, x, y); } else prkPedal(d);
     try { el.setPointerCapture(e.pointerId); } catch (er) { /* sahte işaretçi yakalanamaz: olaylar yine katmana gelir */ }
   });
   el.addEventListener('pointermove', e => {
@@ -284,15 +284,17 @@ function parkBaslat(idx, r, car) {
 function prkKumanda(z, x, y) {
   const t = z.tek; if (!t) return '';
   const ic = k => x >= k.x - PRK.PAY && x <= k.x + k.w + PRK.PAY && y >= k.y - PRK.PAY && y <= k.y + k.h + PRK.PAY;
-  if (Math.hypot(x - t.x - t.w / 2, y - t.y - t.h / 2) <= t.w * .6) return 'teker';
+  if (!z.ic3 && Math.hypot(x - t.x - t.w / 2, y - t.y - t.h / 2) <= t.w * .6) return 'teker';
   if (ic(z.vit)) return y < z.vit.y + z.vit.h / 2 ? 'D' : 'R';
-  return ic(z.gaz) ? 'gaz' : ic(z.fren) ? 'fren' : '';
+  return ic(z.gaz) ? 'gaz' : ic(z.fren) ? 'fren' : z.ic3 && x < z.elk.x - PRK.PAY && y > 60 ? 'teker' : ''; // araç içi: ekranın sol yanı bütünüyle direksiyon
 }
 // Simit: parmağın simidin merkezine göre açısı izlenir; her hareketteki açı farkı (±180° içine sarılır) değere eklenir, böylece 180°'yi aşan dönüşler de sayılır.
 // TEKER derece = tam kilit (değer ±1); kilitte fazlası yok sayılır (geri çevirince hemen açılır). Merkeze çok yakın (TEKER_OLU) parmağın açısı okunmaz.
 function prkSimitOyna(d, x, y) {
-  const t = d.dz.tek, p = d.pad.teker, G = d.gir; if (!t) return;
-  const dx = x - t.x - t.w / 2, dy = y - t.y - t.h / 2; if (Math.hypot(dx, dy) < PRK.TEKER_OLU) { p.a = null; return; }
+  const t = d.dz.tek, p = d.pad.teker, G = d.gir, c = d.dz.ic3; if (!t) return;
+  if (c && !p.mer) { p.a = null; p.mer = Math.hypot(x - c[0], y - c[1]) < c[2] * 1.2 ? [...c] : 'kay'; }           // arabanın kendi direksiyonu: üstündeyse çevrilir, başka yerdeyse sağa sola kaydırılır
+  if (c && p.mer === 'kay') { if (p.a !== null) G.dir = prkSik(G.dir + (x - p.a) / PRK.KAY, -1, 1); p.a = x; return; }
+  const m = c && p.mer, dx = x - (m ? m[0] : t.x + t.w / 2), dy = y - (m ? m[1] : t.y + t.h / 2); if (Math.hypot(dx, dy) < PRK.TEKER_OLU) { p.a = null; return; }
   const a = Math.atan2(dy, dx);                                                                    // ekranda y aşağı: saat yönü artı = sağa
   if (p.a !== null) G.dir = prkSik(G.dir + prkSar(a - p.a) * 180 / Math.PI / PRK.TEKER, -1, 1);
   p.a = a;
@@ -1093,17 +1095,27 @@ let prk3 = null;
 async function park3dAc(d) {
   if (window.PRK_KUS) { d.uc = 2; return; }                                                        // sınamalar kuşbakışını ister
   try {
-    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=3'); await m.hazirla(d.car, d.sek, 'park', d);
+    const m = await import((location.pathname.includes('/deneme/') ? '../../' : '../') + 'model3d/surus3d.js?v=4'); await m.hazirla(d.car, d.sek, 'park', d);
     if (prk !== d || d.uc) return;
     prk3 = m; m.bagla(d.el, 'park'); const son = d.el.querySelector('.prk-cik'); d.ick = [0, 1, 2].map(() => { const c = document.createElement('canvas'); d.el.insertBefore(c, son); return c; });
     d.el.classList.add('kokpit'); d.aynaHepsi = true; d.uc = 1; d.ft = 0; d.son = null;
   } catch (e) { console.warn('3D park açılamadı', e); if (!d.uc) d.uc = 2; }
 }
-function park3dKapat(d, hata) { console.warn('3D park durdu', hata); if (prk3) prk3.birak(); if (d.ick) d.ick.forEach(c => c.remove()); d.el.classList.remove('kokpit'); d.uc = 2; }
+function park3dKapat(d, hata) { console.warn('3D park durdu', hata); if (prk3) prk3.birak(); if (d.ick) d.ick.forEach(c => c.remove()); d.el.classList.remove('kokpit', 'icli'); if (d.dz) d.dz.ic3 = null; d.pad.teker.a = d.pad.teker.mer = null; d.uc = 2; }
 function prkIcYer(z) {
   const { w, h, pay } = z, x0 = pay.sl + PRK.T_SOL + PRK.T_CAP + 26, sag = z.dok ? z.elk.x : w - 20, u = Math.max(.6, Math.min(1.7, h / 375, (sag - 12 - x0) / 240)), ust = h - 169 * u - (u > 1 ? 0 : 20 * (1 - u)), am = Math.min(210, w - 2 * (pay.sl + 170)), ay = Math.min(150, h * .36);
   const ax = x0 + 248 * u, aw = Math.min(190 * u, (z.dok ? z.vit.x : w) - 14 - ax);                 // geri kamera: göstergelerin sağında, vites kutusunun solunda
   return { park: 1, no: z.no, w, h, sl: pay.sl, sr: pay.sr, x0, u, ust, arka: [ax, z.dok ? Math.min(ust - 44 * u, (ax + aw + 8 > z.fren.x ? z.fren.y : ax + aw + 8 > z.elk.x ? z.elk.y : h) - 14 - aw * .595) : ust + 22 * u, aw, aw * .595], kus: [x0 + 119 * u, ust + 15 * u, 107 * u, 94 * u], ayna: { dikiz: [(w - am) / 2, 16, am, am * 58 / 210], sol: [pay.sl + 8, ay - 16, 84, 52], sag: [w - pay.sr - 92, z.dok ? Math.min(ay - 16, z.vit.y - 64) : ay - 16, 84, 52] } };
+}
+// Arabanın kendi iç döşemesi görünürken: 360 ekranı sol altta (süre ve temas üstünde), geri kamera dikiz aynasının altında
+function prkIcli(K, z) {
+  const { w, h, pay } = z, b = Math.max(1, Math.min(1.6, h / 375)), kw = 128 * b, kh = 118 * b; K.kus = [pay.sl + 12, h - pay.sb - 12 - kh, kw, kh]; K.sure = [pay.sl + 12, h - pay.sb - 12 - kh - 40 * b, kw, 34 * b, b];
+  const aw = 196 * b, ah = aw * .595, sag = z.dok ? z.vit.x - 14 : w - pay.sr - 24; K.arka = [sag - aw, z.dok ? Math.min(z.elk.y, z.fren.y) - 14 - ah : h - pay.sb - 24 - ah, aw, ah];
+}
+function prkIcGoster(g, d, K) {
+  const [x, y, W, H, b] = K.sure, son = d.t >= PRK.LIMIT - 10, taze = d.pop.length > 0 && d.pop[d.pop.length - 1].life > .5, [X, Y, KW, KH] = K.kus;
+  prkCip(g, x, y, W, H, 9, taze ? 'rgba(150,26,20,.9)' : 'rgba(11,14,27,.84)', 'rgba(255,255,255,.14)'); prkYazi(g, prkSaat(d.t), x + 9 * b, y + 24 * b, 20 * b, son ? '#ff7a66' : !d.basladi ? '#9aa3c2' : d.t <= d.B.par ? '#7dffb0' : '#ffd24a');
+  prkYazi(g, 'TEMAS', x + W - 9 * b, y + 13 * b, 8 * b, '#9aa3c2', 'right'); prkYazi(g, String(d.temas), x + W - 9 * b, y + 28 * b, 15 * b, d.temas ? '#ff9a8a' : '#cfd6ee', 'right'); prkCip(g, X - 4, Y - 4, KW + 8, KH + 8, 11, '#0b0c11', '#565b6e');
 }
 // Kuşbakışı ekran (360 kamera): eski görüntünün küçüğü. burun: arabanın burnu hep yukarı bakar; değilse sahne düz durur, ortada hedef.
 function prkKus(g, d, [X, Y, W, H], metre, burun, now) {
@@ -1115,16 +1127,18 @@ function prkKus(g, d, [X, Y, W, H], metre, burun, now) {
 }
 function prkIc(d, now) {
   const z = prkDuzen(d), { w, h, dpr } = z, [k0, k1, cv] = d.ick, W = Math.round(w * dpr), H = Math.round(h * dpr);
-  if (!d.IK || d.IK.no !== z.no) { const K = d.IK = prkIcYer(z), [x, y, aw, ah] = K.arka; for (const c of [k0, k1]) { c.width = W; c.height = H; const q = c.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, K); }
+  if (!d.IK || d.IK.no !== z.no) { const K = d.IK = prkIcYer(z); K.ic = prk3.icVar(); if (K.ic) prkIcli(K, z); const [x, y, aw, ah] = K.arka; for (const c of [k0, k1]) { c.width = W; c.height = H; const q = c.getContext('2d'); q.scale(dpr, dpr); driftKokpit(q, K); }
     const q = k1.getContext('2d'); drfYol(q, () => q.roundRect(x - 6, y - 6, aw + 12, ah + 12, 11), '#0b0c11', '#565b6e', 2); q.save(); q.globalCompositeOperation = 'destination-out'; drfYol(q, () => q.roundRect(x, y, aw, ah, 6), '#000'); q.restore();
     drfYol(q, () => q.roundRect(x + 5, y + 5, 82, 15, 4), 'rgba(0,0,0,.6)'); prkYazi(q, '● GERİ KAMERA', x + 46, y + 16, 9, '#ff8a7a', 'center'); cv.width = W; cv.height = H; }
   const K = d.IK, geri = d.vites < 0 && d.faz !== 'kart', g = cv.getContext('2d'), goster = geri ? 'block' : 'none'; if (k1.style.display !== goster) { k1.style.display = goster; k0.style.display = geri ? 'none' : 'block'; }
+  if (K.ic) { const kmh = Math.abs(d.v) * 3.6, dv = .9 + Math.min(3.2, kmh / 9) + (d.gir.gaz || d.tus.ileri || d.tus.geri ? .7 : 0); d.kmh3 = kmh; d.devir = (d.devir || .9) + (dv - (d.devir || .9)) * .15; d.vitesNo = d.vites < 0 ? 'R' : 1; d.don3 = prkSik(d.gir.dir + d.kdir, -1, 1) * PRK.TEKER * Math.PI / 180; }
   d.kil3 = d.faz === 'surus' ? prkKilHesap(d) : null; prk3.ciz(d, w, h, geri ? Object.assign({ arka: K.arka }, K.ayna) : K.ayna, d.ham); d.aynaHepsi = false;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h);
-  g.save(); g.translate(K.x0, K.ust); g.scale(K.u, K.u); const kmh = Math.abs(d.v) * 3.6, a = (.75 + 1.5 * kmh / 60) * Math.PI, c = Math.cos(a), s = Math.sin(a); // hız saati ve lambalar
+  if (K.ic) { z.ic3 = z.dok && d.simYer ? d.simYer : null; d.el.classList.toggle('icli', !!d.simYer); if (d.faz !== 'kart') prkIcGoster(g, d, K); }
+  else { g.save(); g.translate(K.x0, K.ust); g.scale(K.u, K.u); const kmh = Math.abs(d.v) * 3.6, a = (.75 + 1.5 * kmh / 60) * Math.PI, c = Math.cos(a), s = Math.sin(a); // hız saati ve lambalar
   prkYazi(g, String(Math.round(kmh)), 54, 89, 14, '#fff', 'center'); drfYol(g, () => { g.moveTo(54 - c * 7, 62 - s * 7); g.lineTo(54 + c * 37, 62 + s * 37); }, null, '#ff5a3a', 2.4); drfYol(g, () => g.arc(54, 62, 4.5, 0, 7), '#2a2d38', '#777d92');
   const son = d.t >= PRK.LIMIT - 10, taze = d.pop.length > 0 && d.pop[d.pop.length - 1].life > .5;
-  prkYazi(g, prkSaat(d.t), 75, 153, 23, son ? '#ff7a66' : !d.basladi ? '#6f7aa0' : d.t <= d.B.par ? '#7dffb0' : '#ffd24a', 'center'); prkYazi(g, String(d.temas), 161, 153, 23, taze ? '#ff5a4a' : d.temas ? '#ff9a8a' : '#cfd6ee', 'center'); g.restore();
+  prkYazi(g, prkSaat(d.t), 75, 153, 23, son ? '#ff7a66' : !d.basladi ? '#6f7aa0' : d.t <= d.B.par ? '#7dffb0' : '#ffd24a', 'center'); prkYazi(g, String(d.temas), 161, 153, 23, taze ? '#ff5a4a' : d.temas ? '#ff9a8a' : '#cfd6ee', 'center'); g.restore(); }
   if (d.faz !== 'kart') prkKus(g, d, K.kus, 8.6, true, now);
   else { const x = z.pay.sl + 14, W2 = w - z.pay.sr - 12 - (z.dok ? 300 : 340) - 14 - x, y = 84 + z.pay.st, H2 = h - z.pay.sb - 16 - y; g.globalAlpha = Math.min(1, d.ft / .25); prkCip(g, x - 4, y - 4, W2 + 8, H2 + 8, 12, '#0b0c11', '#565b6e'); prkKus(g, d, [x, y, W2, H2], Math.max(9, 7.4 * W2 / H2), false, now); g.globalAlpha = 1; } // park bitti: nasıl park ettiğin yukarıdan görünür
   for (const p of d.pop) { g.globalAlpha = Math.min(1, p.life * 3); prkYaz(g, p.yazi, w / 2, h * .46 - (.9 - p.life) * 30, 24, '#ff8a7a', 'center'); } g.globalAlpha = 1;
