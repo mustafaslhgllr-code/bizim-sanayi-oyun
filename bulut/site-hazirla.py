@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 
 KOK = pathlib.Path(__file__).resolve().parent.parent
 CSS = ['index.html', 'style.css', 'tema.css', 'drag.css', 'park.css']
-MODEL_JS = ['three.module.js', 'three.core.js', 'studyo.js', 'araba.js', 'modeller.js', 'parca.js', 'egzoz.js', 'ozel.js']
+MODEL_JS = ['three.module.js', 'three.core.js', 'studyo.js', 'araba.js', 'modeller.js', 'parca.js', 'egzoz.js', 'ozel.js', 'surus3d.js']
 MODEL_KLASOR = ['jsm', 'draco', 'kucuk']
 ESKI = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js'
 
